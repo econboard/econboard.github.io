@@ -21,9 +21,9 @@ async function tab(name) {
   return rows(table)
 }
 
-/** 세 탭을 한꺼번에 읽는다. Database만 꼭 있어야 하고, 나머지는 읽지 못하면 null. */
-export async function load() {
+/** 탭을 한꺼번에 읽는다. Database만 꼭 있어야 하고, 나머지는 읽지 못하면 null. '자동수집' 탭은 관리자 화면에서만 읽는다. */
+export async function load(admin) {
   const optional = name => tab(name).catch(e => { console.warn(e.message); return null })
-  const [database, other, outlook] = await Promise.all([tab('Database'), optional('자동수집_전기비'), optional('전망치')])
-  return { database, other, outlook, readAt: Date.now() }
+  const [database, other, outlook, auto] = await Promise.all([tab('Database'), optional('자동수집_전기비'), optional('전망치'), admin ? optional('자동수집') : null])
+  return { database, other, outlook, auto, admin, readAt: Date.now() }
 }

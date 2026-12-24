@@ -5,7 +5,7 @@ import { esc, signed } from './charts.js'
 import { plan } from './excel.js'
 
 // 화면을 고칠 때마다 0.01씩 올리고, 고친 날짜(yy-mm-dd)를 함께 적습니다 (N.NN)
-export const VERSION = '3.29', UPDATED = '26-12-24'
+export const VERSION = '3.30', UPDATED = '26-12-24'
 
 /** 로고를 누르면 가는 곳. 초기 페이지를 따로 만들면 여기만 바꿉니다. */
 export const HOME = 'view=board'
@@ -86,7 +86,7 @@ export function top(state, book, readAt, badge = '') {
 const APPLY = 'https://groups.google.com/g/econboard_register/about'
 
 export const footer = () =>
-  `<footer><p><span><b class="onepage">Econ Board</b> (former One Page Economic Report) - IBK ERI (ver.${VERSION}, '${UPDATED}).<br>Made by <u>curious@ibk.co.kr</u> with ChatGPT / Version up with Gemini, Claude</span></p>`
+  `<footer><p><span><b class="onepage">Econ Board</b> (former One Page Economic Report) - IBK ERI (<button class="version" data-do="admin">ver.${VERSION}</button>, '${UPDATED}).<br>Made by <u>curious@ibk.co.kr</u> with ChatGPT / Version up with Gemini, Claude</span></p>`
   + `<div><img src="QR_ibk_eri_bot.png" alt="텔레그램 알림 구독 QR 코드"><b>텔레그램 알림 구독 QR</b>`
   + `<section><b>팀원 등록 신청</b><small>구글 계정으로 로그인해 그룹 가입을 요청하면, 관리자 확인 후 승인됩니다.</small>`
   + `<a class="btn main" href="${APPLY}" target="_blank" rel="noopener">신청하러 가기</a></section></div></footer>`

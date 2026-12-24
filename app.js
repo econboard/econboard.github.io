@@ -1,4 +1,5 @@
 // 시트를 읽어 화면을 그리고, 누르기·말풍선·가져가기·즐겨찾기를 처리한다.
+import * as admin from './admin.js'
 import * as dd from './data.js'
 import * as forecasts from './forecasts.js'
 import * as report from './report.js'
@@ -173,10 +174,10 @@ const warn = text => `<p class="warn">${text}</p>`
 const kst = time => new Date(time + 9 * 36e5).toISOString().slice(0, 16).split('T')
 
 /** 읽은 자료를 화면에 쓸 모양으로 바꾼다. 전기비와 전망치 탭은 읽지 못해도 나머지를 보여준다. */
-function prepare({ database, other, outlook, readAt }) {
-  const today = dd.toDay(kst(readAt)[0]), rows = dd.clean(database, today)
+function prepare({ database: typed, other, outlook, auto, admin: isAdmin, readAt }) {
+  const today = dd.toDay(kst(readAt)[0]), database = auto ? [...typed, ...auto] : typed, rows = dd.clean(database, today)
   const extra = other && dd.clean(other, today, 'last'), book = dd.build(rows, extra)
-  return { today, readAt, rows, book, missingOther: !other, outlook: outlook && forecasts.clean(outlook), ...dd.releases(dd.parse(database, today), today) }
+  return { today, readAt, rows, book, isAdmin, changed: auto && admin.differences(typed, auto, today), missingOther: !other, outlook: outlook && forecasts.clean(outlook), ...dd.releases(dd.parse(database, today), today) }
 }
 
 function body(state) {
@@ -195,7 +196,8 @@ function render() {
   const { book } = store, state = views.readState(paramsOf(location.search), book), [date, time] = kst(store.readAt)
   const focused = document.activeElement?.dataset?.go, typed = root.querySelector('#find')?.value ?? ''
   views.workbooks.length = 0
-  root.innerHTML = views.top(state, book, `${date.slice(5)} ${time}`, 'GitHub')
+  root.innerHTML = views.top(state, book, `${date.slice(5)} ${time}`, store.isAdmin ? '관리자' : 'GitHub')
+    + (store.isAdmin ? admin.strip(store.changed) : '')
     + (store.missingOther ? warn('전기비 자료를 읽지 못해 시트에 있는 값만 보여줍니다. 잠시 뒤 새로 고쳐 주세요.') : '')
     + body(state) + (state.view === 'report' ? '' : views.footer()) // 리포트에는 QR이 이미 들어 있다
   root.append(tip)
@@ -260,6 +262,8 @@ root.onclick = e => {
     case 'xlsx':
       download(workbook(views.workbooks[button.dataset.file]), button.dataset.name + '.xlsx')
       return say(button, '저장됨')
+    case 'admin': return store.isAdmin ? undefined : admin.ask(reread)
+    case 'leave': admin.close(); return reread()
     case 'link': {
       const { book } = store, here = views.query(views.readState(paramsOf(location.search), book))
       return copy(button, { 'text/plain': new Blob([location.origin + location.pathname + '?' + here], { type: 'text/plain' }) })
@@ -273,13 +277,20 @@ const STALE = 60e3 // 다른 창에 다녀왔을 때 읽은 지 1분이 넘었�
 let reading = null
 
 function read() {
-  reading ??= load().then(raw => {
+  reading ??= load(admin.isOpen()).then(raw => {
     const next = prepare(raw)
     if (!next.book.size) throw new Error('시트에서 읽을 수 있는 값이 없습니다.')
     store = next
     render()
   }).finally(() => { reading = null })
   return reading
+}
+
+/** 관리자 화면에 들어가거나 나온 뒤 다시 읽는다. */
+async function reread() {
+  await reading?.catch(() => {})
+  await read().catch(() => { root.prepend(Object.assign(document.createElement('p'), { className: 'warn', textContent: '자료를 다시 읽지 못했습니다. 새로 고쳐 주세요.' })) })
+  scrollTo(0, 0)
 }
 
 addEventListener('visibilitychange', () => {
