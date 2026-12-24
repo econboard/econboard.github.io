@@ -5,7 +5,7 @@ import { esc, signed } from './charts.js'
 import { plan } from './excel.js'
 
 // 화면을 고칠 때마다 0.01씩 올리고, 고친 날짜(yy-mm-dd)를 함께 적습니다 (N.NN)
-export const VERSION = '3.24', UPDATED = '26-12-24'
+export const VERSION = '3.25', UPDATED = '26-12-24'
 
 /** 로고를 누르면 가는 곳. 초기 페이지를 따로 만들면 여기만 바꿉니다. */
 export const HOME = 'view=board'
