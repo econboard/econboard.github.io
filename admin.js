@@ -4,7 +4,7 @@
 import * as dd from './data.js'
 
 const KEY = 'econboard-admin'
-const SALT = 'b2da8890c389f6bcae1c1b902d6e3f94', HASH = 'a8e1b1705cfc1be3447fa6dd7c04387476bf93bfd3f80111595b836b119212be'
+const SALT = 'ece40095c0fd496076ed4c14a8e01bd8', HASH = 'cfe98655748bbf48d8dc9d25492b082b1770d99fd899b700a37c9b27994cb30f'
 
 /** 관리자 화면은 그 창을 닫을 때까지만 유지된다. */
 export function isOpen() {
