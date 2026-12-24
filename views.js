@@ -5,7 +5,7 @@ import { esc, signed } from './charts.js'
 import { plan } from './excel.js'
 
 // 화면을 고칠 때마다 0.01씩 올리고, 고친 날짜(yy-mm-dd)를 함께 적습니다 (N.NN)
-export const VERSION = '3.25', UPDATED = '26-12-24'
+export const VERSION = '3.26', UPDATED = '26-12-24'
 
 /** 로고를 누르면 가는 곳. 초기 페이지를 따로 만들면 여기만 바꿉니다. */
 export const HOME = 'view=board'
@@ -275,7 +275,8 @@ function secondBig(s) {
 }
 
 // --- 이번 주 ---
-export function week(state, book, recent, missing, meetings, today) {
+/** outlook은 '최근 나온 기관 전망' 칸의 HTML. 전망치를 읽지 못했으면 빈 글자. */
+export function week(state, book, recent, missing, meetings, today, outlook = '') {
   const mondayOf = d => d - dd.weekday(d)
   const latest = mondayOf(recent[0]?.발표일 ?? today), first = mondayOf(recent.at(-1)?.발표일 ?? today), asked = dd.toDay(state.week)
   const monday = asked === null ? latest : Math.min(Math.max(mondayOf(asked), first), latest)
@@ -296,7 +297,7 @@ export function week(state, book, recent, missing, meetings, today) {
   const note = missing ? `<p class="foot">발표일이 비었거나 잘못 적혀 이 목록에 나오지 않는 최신 값이 ${missing}건 있습니다.</p>` : ''
   return `<main class="week"><div><div class="lead"><h1>${days.length ? `발표 ${days.length}건` : '이 주에는 발표된 값이 없습니다'}</h1>`
     + `<p>${say(monday)}부터 ${say(monday + 6)}까지. 값은 발표 당시 숫자입니다.</p><span class="right">${turn('이전 주', monday - 7, monday > first)}${turn('다음 주', monday + 7, monday < latest)}</span></div>${feed}${note}</div>`
-    + `<aside><section class="panel"><h2>다음 기준금리 결정</h2><p>한국시간 기준</p><ul class="meet">${schedule || '<li>등록된 다음 일정이 없습니다.</li>'}</ul></section>`
+    + `<aside><section class="panel"><h2>다음 기준금리 결정</h2><p>한국시간 기준</p><ul class="meet">${schedule || '<li>등록된 다음 일정이 없습니다.</li>'}</ul></section>${outlook}`
     + `<section class="panel"><h2>자주 보는 지표</h2><p id="fav-empty">상황판에서 지표를 고르고 담기를 누르면 여기에 모입니다. 이 브라우저에만 저장됩니다.</p>${stars}</section></aside></main>`
 }
 

@@ -183,7 +183,7 @@ function body(state) {
   const { book, recent, missing, today, outlook } = store
   switch (state.view) {
     case 'board': return views.board(state, book, recent)
-    case 'week': return views.week(state, book, recent, missing, meetings, today)
+    case 'week': return views.week(state, book, recent, missing, meetings, today, outlook ? forecasts.recent(state, outlook, today) : '')
     case 'theme': return views.theme(state, book)
     case 'country': return views.country(state, book)
     case 'forecast': return outlook ? forecasts.view(state, outlook, today) : warn('전망치 자료를 읽지 못했습니다. 잠시 뒤 새로 고쳐 주세요.')

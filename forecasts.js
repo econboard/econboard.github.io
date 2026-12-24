@@ -42,10 +42,34 @@ function table(rows, indicator, year) {
 const number = v => dd.fixed(v, 1).replace('-', '−')
 const moved = d => d === null ? '' : d === 0 ? '그대로' : `${d > 0 ? '+' : ''}${number(d)}%p`
 
+/** 하반기에는 다음 해를 먼저 보여준다. */
+const firstYear = today => { const [y, month] = dd.ymd(today); return month > 6 ? y + 1 : y }
+
+const MAIN = ['한국', '미국', '중국', '일본', '유로존'] // '이번 주'의 좁은 칸에 보일 나라
+
+/** '이번 주' 옆 칸. 이번 달과 지난달에 나온 전망의 성장률. 전망에는 발표한 달까지만 있어 주로 나누지 못한다. */
+export function recent(state, rows, today) {
+  const year = firstYear(today), times = editions(rows), [y, m] = dd.ymd(today)
+  const since = m > 1 ? `${y}-${String(m - 1).padStart(2, '0')}` : `${y - 1}-12`
+  const items = [...table(rows, '성장률', year).values()]
+    .map(x => ({ ...x, who: x.revised ? ARTICLE_IV : x.who, issued: x.revised || times[x.who][0] }))
+    .filter(x => x.issued >= since && (!GLOBAL.includes(x.who) || MAIN.includes(x.country)))
+  const order = [...GLOBAL, ARTICLE_IV, ...HOME], groups = [...dd.groupBy(items, x => x.who)].sort(([a, g], [b, h]) =>
+    h[0].issued.localeCompare(g[0].issued) || order.indexOf(a) - order.indexOf(b))
+  const body = groups.map(([who, g]) => {
+    const list = dd.inOrder(g.map(x => x.country), dd.COUNTRY_ORDER).map(c => g.find(x => x.country === c))
+    return `<tbody>${list.map((x, i) => `<tr>${i ? '' : `<th rowspan="${list.length}">${esc(who)}<small>${x.issued}</small></th>`}<td>${esc(x.country)}</td>`
+      + `<td><b>${number(x.value)}${x.basis && x.country !== '인도' ? '<sup>*</sup>' : ''}</b></td><td>${moved(x.diff)}</td></tr>`).join('')}</tbody>`
+  }).join('')
+  const star = items.filter(x => x.basis && x.country !== '인도').map(x => `${x.who}: ${x.basis}`)
+  return `<section class="panel"><h2>최근 나온 기관 전망</h2><p>${year}년 성장률(%)과 직전 전망 대비 차이</p>`
+    + (groups.length ? `<table class="fresh">${body}</table>${star.length ? `<p class="foot">* ${esc(star.join('. '))}.</p>` : ''}` : '<p class="foot">지난달부터 새로 나온 전망이 없습니다.</p>')
+    + go(state, '전망치 모두 보기', { view: 'forecast' }, { cls: 'btn' }) + '</section>'
+}
+
 export function view(state, rows, today) {
-  const [thisYear, month] = dd.ymd(today), span = [thisYear, thisYear + 1, thisYear + 2]
-  // 하반기에는 다음 해를 먼저 보여준다
-  const year = span.find(y => String(y) === state.y) ?? span[month > 6 ? 1 : 0]
+  const [thisYear] = dd.ymd(today), span = [thisYear, thisYear + 1, thisYear + 2]
+  const year = span.find(y => String(y) === state.y) ?? firstYear(today)
   const indicator = Object.hasOwn(INDICATORS, state.f) ? state.f : '성장률', label = INDICATORS[indicator]
   const times = editions(rows), cells = table(rows, indicator, year), all = [...cells.values()], title = `${year}년 ${label} 전망`
   const bar = '<div class="bar second picks-row"><span class="label">지표</span><span class="group main">'
