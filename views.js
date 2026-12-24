@@ -4,8 +4,8 @@ import * as charts from './charts.js'
 import { esc, signed } from './charts.js'
 import { plan } from './excel.js'
 
-// 화면을 고칠 때마다 0.01씩 올립니다 (N.NN)
-export const VERSION = '3.23'
+// 화면을 고칠 때마다 0.01씩 올리고, 고친 날짜(yy-mm-dd)를 함께 적습니다 (N.NN)
+export const VERSION = '3.24', UPDATED = '26-12-24'
 
 /** 로고를 누르면 가는 곳. 초기 페이지를 따로 만들면 여기만 바꿉니다. */
 export const HOME = 'view=board'
@@ -77,13 +77,13 @@ export function top(state, book, readAt, badge = '') {
   const menus = Object.entries(MENUS).map(([k, m]) => go(state, m, { view: k }, { on: state.view === k, cls: 'menu' })).join('')
   const options = ordered(book).map(s => `<option value="${esc(s.country)} ${esc(s.indicator)}">`).join('')
   return `<header><button class="brand" data-go="${HOME}" title="상황판으로"><span class="logo"><img src="app_icon.png" alt=""></span>`
-    + `<b>OPER${badge && `<span class="badge">${badge}</span>`}</b></button><nav>${menus}</nav>`
+    + `<b>Econ Board${badge && `<span class="badge">${badge}</span>`}</b></button><nav>${menus}</nav>`
     + `<div class="find"><input id="find" list="find-list" placeholder="지표 찾기 (예: 한국 CPI)" aria-label="지표 찾기" autocomplete="off">`
     + `<datalist id="find-list">${options}</datalist><small>DB에서 자료를 읽은 시각 ${readAt}</small></div></header>`
 }
 
 export const footer = () =>
-  `<footer><p><span><b class="onepage">One Page Economic Report</b> - IBK ERI (ver.${VERSION}).<br>Made by curious@ibk.co.kr with ChatGPT / Version up with Gemini, Claude</span></p>`
+  `<footer><p><span><b class="onepage">Econ Board</b> (former One Page Economic Report) - IBK ERI (ver.${VERSION}, '${UPDATED}).<br>Made by <u>curious@ibk.co.kr</u> with ChatGPT / Version up with Gemini, Claude</span></p>`
   + `<div><img src="QR_ibk_eri_bot.png" alt="텔레그램 알림 구독 QR 코드"><b>텔레그램 알림 구독 QR</b></div></footer>`
 
 const periods = state => '<span class="label">기간</span><span class="group" aria-label="기간">'
