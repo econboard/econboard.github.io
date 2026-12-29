@@ -18,7 +18,7 @@
   .head h1 {font-size: 27px;}
   .tools {margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap;}
   .tools .btn:not(.main) {background: #fff;}
-  .stages {display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 12px;}
+  .stages {display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-bottom: 12px;}
   .stage {background: #fff; padding: 9px 14px; border-radius: 4px;}
   .stage:hover:enabled {background: #dbe8f8;}
   .stage b {display: block; font-size: 15px;}
@@ -74,6 +74,6 @@
   .root .weekly main {grid-template-columns: minmax(0, 1fr); padding: 10px;}
   .root .weekly .list {position: static; max-height: 300px;}
   .root .weekly aside {grid-column: 1;}
-  .root .weekly .stages {grid-template-columns: 1fr 1fr;}
+  .root .weekly .stages {grid-auto-flow: row; grid-template-columns: 1fr 1fr;}
   .root .weekly .pages {grid-template-columns: 1fr;}
 }

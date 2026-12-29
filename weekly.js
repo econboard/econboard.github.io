@@ -7,7 +7,7 @@ const CLIENT = '548057981126-jbhuk8o4ejd8km5c019hekt55q3f9jg1.apps.googleusercon
 export const ready = () => Boolean(CLIENT && API)
 
 const KEY = 'econboard-weekly'
-const STAGES = [['d', '초안'], ['r1', '1차 수정'], ['r2', '2차 수정'], ['f', '최종본']]
+const STAGES = [['d', '초안'], ['r1', '1차 수정'], ['r2', '2차 수정'], ['r3', '3차 수정'], ['f', '최종본']]
 const PLAN = [['초안', '목요일 낮 12시'], ['1차 수정', '금요일 오후'], ['2차 수정', '일요일 오후']]
 const stageName = k => STAGES.find(([s]) => s === k)[1]
 
@@ -89,7 +89,7 @@ const plain = name => name.normalize('NFC').replace(/\.pdf$/i, '').replace(/\(\d
 export function parseName(name) {
   const m = /^\s*(\d{4})[-.](\d{1,2})[-.](\d{1,2})[\s_]*(.*)\.pdf$/i.exec(name.normalize('NFC'))
   if (!m) return null
-  const word = m[4], stage = /초안/.test(word) ? 'd' : /1차/.test(word) ? 'r1' : /2차/.test(word) ? 'r2' : 'f'
+  const word = m[4], stage = /초안/.test(word) ? 'd' : /1차/.test(word) ? 'r1' : /2차/.test(word) ? 'r2' : /3차/.test(word) ? 'r3' : 'f'
   return { key: [m[1], m[2].padStart(2, '0'), m[3].padStart(2, '0')].join('-'), stage }
 }
 
@@ -115,6 +115,8 @@ export function group({ files, index }) {
 
 const label = x => `${x.m}월 ${x.d}일자`
 const current = () => S.issues.find(x => x.key === S.key)
+/** 3차 수정은 월요일이 휴일이라 최종본 등록이 늦어지는 주에만 쓴다. */
+const third = x => Boolean(x.files.r3) || (!x.files.f && new Date(x.key).getUTCDay() !== 1)
 const latest = x => STAGES.map(([k]) => k).filter(k => x.files[k]).at(-1)
 const when = at => new Date(at + 9 * 36e5).toISOString().slice(5, 16).replace('T', ' ')
 
@@ -229,7 +231,7 @@ function news(x) {
 function side(x) {
   const points = x.sum.split(/(?=\bp\d )/).map(t => /^p(\d) (.+)/s.exec(t)).filter(Boolean)
   return news(x) + `<div class="asks">${asks(x)}</div>` + (points.length ? `<div class="panel"><h2>이 호의 핵심</h2><ul>${points.map(m => `<li><small>${m[1]}쪽</small><p>${esc(m[2].trim())}</p></li>`).join('')}</ul></div>` : '')
-    + (x.files.f ? '' : `<div class="panel"><h2>작성 일정</h2><dl>${PLAN.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`)
+    + (x.files.f ? '' : `<div class="panel"><h2>작성 일정</h2><dl>${[...PLAN, ...(third(x) ? [['3차 수정', '휴일 마지막 날 오후']] : [])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`)
     + (S.lost.length ? `<div class="panel"><h2>이름을 읽지 못한 파일</h2><p>${S.lost.map(esc).join('<br>')}</p><small>‘2027-01-04 초안.pdf’처럼 적으면 목록에 나옵니다.</small></div>` : '')
     + '<div class="panel out"><button class="btn" data-w="out">로그아웃</button></div>'
 }
@@ -244,7 +246,7 @@ function view(x) {
     + (old ? `<button class="btn${S.compare ? ' main' : ''}" data-w="compare" aria-pressed="${S.compare}">${stageName(old)}과 비교</button>` : '')
     + (S.compare ? '' : `<button class="btn" data-w="wide">${S.wide ? '두 쪽씩 보기' : '크게 보기'}</button>`)
     + '<button class="btn" data-w="pdf">인쇄용 PDF 열기</button></div></div>'
-    + `<div class="stages">${STAGES.map(([k, n]) => `<button class="stage${k === S.stage ? ' on' : ''}" data-stage="${k}"${x.files[k] ? '' : ' disabled'}><b>${n}</b><span>${x.files[k] ? (k === 'f' && x.text ? `${x.m}월 ${x.d}일` : when(x.files[k].at)) : '없음'}</span></button>`).join('')}</div>`
+    + `<div class="stages">${STAGES.filter(([k]) => k !== 'r3' || third(x)).map(([k, n]) => `<button class="stage${k === S.stage ? ' on' : ''}" data-stage="${k}"${x.files[k] ? '' : ' disabled'}><b>${n}</b><span>${x.files[k] ? (k === 'f' && x.text ? `${x.m}월 ${x.d}일` : when(x.files[k].at)) : '없음'}</span></button>`).join('')}</div>`
     + (S.compare ? `<div class="cmp">${[old, S.stage].map(k => `<div><h2>${stageName(k)}</h2><div class="pages one" data-file="${x.files[k].id}"></div></div>`).join('')}</div>`
       : `<div class="pages${S.wide ? ' one' : ''}" data-file="${x.files[S.stage].id}"></div>`)
 }
