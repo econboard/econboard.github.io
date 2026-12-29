@@ -37,9 +37,14 @@
   aside p {font-size: 13px; color: #14233b;}
   aside ul {list-style: none;}
   aside li {padding: 7px 0;}
+  .reads h3 {font-size: 13.5px; line-height: 1.4; margin: 12px 0 2px;}
+  .reads li {padding: 4px 0;}
+  .reads a {display: block; color: #0c4da2; font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere;}
+  .reads a:focus-visible {outline: 3px solid #ff7a2f; outline-offset: 1px;}
+  .reads + .asks {margin-top: 12px;}
   .asks:empty {display: none;}
   .asks + .panel {margin-top: 12px;}
-  .asks:empty + .panel {margin-top: 0;}
+  .asks:empty:first-child + .panel {margin-top: 0;}
   form {display: grid; justify-items: start; gap: 8px; margin: 10px 0 4px;}
   select, textarea {font: inherit; color: inherit; background: #e9edf3; border: 0; border-radius: 4px; padding: 6px 8px;}
   textarea {width: 100%; resize: vertical;}

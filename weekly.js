@@ -99,7 +99,7 @@ export function group({ files, index }) {
   const issue = key => {
     if (!issues.has(key)) {
       const [y, m, d] = key.split('-').map(Number), info = known.find(x => x.key === key)
-      issues.set(key, { key, y, m, d, name: info?.name ?? '', head: info?.head ?? '', text: info?.text ?? '', sum: info?.sum ?? '', files: {} })
+      issues.set(key, { key, y, m, d, name: info?.name ?? '', head: info?.head ?? '', text: info?.text ?? '', sum: info?.sum ?? '', links: info?.links ?? [], files: {} })
     }
     return issues.get(key)
   }
@@ -217,9 +217,18 @@ async function send(form) {
   }
 }
 
+/** 이슈마다 국내, 국외 순서로 붙인 기사. https 주소만 링크로 만든다. */
+function news(x) {
+  const issues = (Array.isArray(x.links) ? x.links : []).map(g => ({
+    issue: g.issue, items: (g.items ?? []).filter(a => /^https:\/\//i.test(a.url)).sort((a, b) => (a.where !== '국내') - (b.where !== '국내')),
+  })).filter(g => g.items.length)
+  return issues.length ? `<div class="panel reads"><h2>관련 기사</h2>${issues.map(g => `<h3>${esc(g.issue ?? '')}</h3><ul>${g.items.map(a =>
+    `<li><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.title || a.url)}</a><small>${[a.where, a.src, a.at].filter(Boolean).map(t => esc(String(t))).join(', ')}</small></li>`).join('')}</ul>`).join('')}</div>` : ''
+}
+
 function side(x) {
   const points = x.sum.split(/(?=\bp\d )/).map(t => /^p(\d) (.+)/s.exec(t)).filter(Boolean)
-  return `<div class="asks">${asks(x)}</div>` + (points.length ? `<div class="panel"><h2>이 호의 핵심</h2><ul>${points.map(m => `<li><small>${m[1]}쪽</small><p>${esc(m[2].trim())}</p></li>`).join('')}</ul></div>` : '')
+  return news(x) + `<div class="asks">${asks(x)}</div>` + (points.length ? `<div class="panel"><h2>이 호의 핵심</h2><ul>${points.map(m => `<li><small>${m[1]}쪽</small><p>${esc(m[2].trim())}</p></li>`).join('')}</ul></div>` : '')
     + (x.files.f ? '' : `<div class="panel"><h2>작성 일정</h2><dl>${PLAN.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`)
     + (S.lost.length ? `<div class="panel"><h2>이름을 읽지 못한 파일</h2><p>${S.lost.map(esc).join('<br>')}</p><small>‘2027-01-04 초안.pdf’처럼 적으면 목록에 나옵니다.</small></div>` : '')
     + '<div class="panel out"><button class="btn" data-w="out">로그아웃</button></div>'
