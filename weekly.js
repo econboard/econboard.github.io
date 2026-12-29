@@ -191,7 +191,7 @@ function asks(x) {
   const list = S.asks.filter(a => a.key === x.key).sort((a, b) => b.at - a.at), draft = drafts.get(x.key) ?? { page: 0, text: '' }
   if (x.files.f && !list.length) return ''
   return '<div class="panel"><h2>수정 요청</h2>'
-    + (x.files.f ? '' : '<p>금요일과 일요일 오후 1시 30분까지 적으면 그날 수정본에서 검토합니다.</p>'
+    + (x.files.f ? '' : `<p>${third(x) ? '금요일, 일요일, 휴일 마지막 날' : '금요일과 일요일'} 오후 1시 30분까지 적으면 그날 수정본에서 검토합니다.</p>`
       + `<form><label>쪽 <select name="page">${pageOptions(Math.max(x.pages ?? 0, draft.page), draft.page)}</select></label>`
       + `<textarea name="text" maxlength="2000" rows="4" required placeholder="고칠 내용이나 새로 다룰 주제를 적어 주세요." aria-label="수정 요청 내용">${esc(draft.text)}</textarea>`
       + `<button class="btn main">보내기</button><p class="sent" role="status">${esc(S.sent)}</p></form>`)
