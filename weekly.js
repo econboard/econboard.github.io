@@ -94,7 +94,7 @@ export function parseName(name) {
 
 /** 폴더의 파일을 호별로 묶는다. index에는 역대 호의 날짜와 본문 글자가 있다. */
 export function group({ files, index }) {
-  const issues = new Map(), known = index ?? [], names = new Map(known.map(x => [plain(x.name), x]))
+  const issues = new Map(), known = index ?? [], names = new Map(known.filter(x => x.key.startsWith('2026')).map(x => [plain(x.name), x])) // 날짜 없이 '2026년 1월 3주차.pdf'로 적힌 파일용
   const issue = key => {
     if (!issues.has(key)) {
       const [y, m, d] = key.split('-').map(Number), info = known.find(x => x.key === key)
