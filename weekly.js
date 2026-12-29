@@ -8,7 +8,18 @@ export const ready = () => Boolean(CLIENT && API)
 
 const KEY = 'econboard-weekly'
 const STAGES = [['d', '초안'], ['r1', '1차 수정'], ['r2', '2차 수정'], ['r3', '3차 수정'], ['f', '최종본']]
-const PLAN = [['초안', '목요일 낮 12시'], ['1차 수정', '금요일 오후'], ['2차 수정', '일요일 오후']]
+// 평일에 걸리는 휴일. 해마다 더하고, 임시공휴일이 생기면 여기에도 넣는다. 없는 해는 휴일 없이 셈하고 화면에 그렇게 적는다.
+const OFF = new Set(('2026-12-25 2027-01-01 2027-02-08 2027-02-09 2027-03-01 2027-05-03 2027-05-05 2027-05-13 2027-07-19 '
+  + '2027-08-16 2027-09-14 2027-09-15 2027-09-16 2027-10-04 2027-10-11 2027-12-27').split(' '))
+const DAY = 864e5, dayText = t => { const d = new Date(t); return `${d.getUTCMonth() + 1}.${d.getUTCDate()}(${'일월화수목금토'[d.getUTCDay()]})` }
+
+/** 그 호의 작성일(그날 0시, UTC로 셈). 초안과 1차는 앞 주의 마지막 평일 둘, 2차는 일요일, 3차는 월요일이 휴일일 때 최종본 등록일 전날. */
+export function plan(key) {
+  const at = Date.parse(key), monday = at - (new Date(at).getUTCDay() + 6) % 7 * DAY
+  const work = from => [0, 1, 2, 3, 4].map(n => from + n * DAY).filter(t => !OFF.has(new Date(t).toISOString().slice(0, 10)))
+  const [d, r1] = work(monday - 7 * DAY).slice(-2), final = work(monday)[0]
+  return { d, r1, r2: monday - DAY, ...(final > monday && { r3: final - DAY }) }
+}
 const stageName = k => STAGES.find(([s]) => s === k)[1]
 
 const el = Object.assign(document.createElement('div'), { className: 'weekly' })
@@ -128,7 +139,7 @@ export function group({ files, index }) {
 const label = x => `${x.m}월 ${x.d}일자`
 const current = () => S.issues.find(x => x.key === S.key)
 /** 3차 수정은 월요일이 휴일이라 최종본 등록이 늦어지는 주에만 쓴다. */
-const third = x => Boolean(x.files.r3) || (!x.files.f && new Date(x.key).getUTCDay() !== 1)
+const third = x => Boolean(x.files.r3) || (!x.files.f && Boolean(plan(x.key).r3))
 const latest = x => STAGES.map(([k]) => k).filter(k => x.files[k]).at(-1)
 const when = at => new Date(at + 9 * 36e5).toISOString().slice(5, 16).replace('T', ' ')
 
@@ -198,12 +209,25 @@ function pageOptions(n, chosen) {
   return ['전체', ...Array.from({ length: n }, (_, k) => `${k + 1}쪽`)].map((t, k) => `<option value="${k}"${k === chosen ? ' selected' : ''}>${t}</option>`).join('')
 }
 
+/** 남은 마감만 적는다. 수정 작업은 그날 오후 1시 30분이 지나면 시작한다. */
+function until(x) {
+  const { d, ...rest } = plan(x.key), all = Object.values(rest), left = all.filter(t => t + 4.5 * 36e5 > Date.now()) // 한국 13:30 = UTC 04:30
+  return left.length ? `${left.map(dayText).join(', ')} 오후 1시 30분까지 적으면 그날 수정본에서 검토합니다.` : `이 호의 수정 요청은 ${dayText(all.at(-1))} 오후 1시 30분에 마감했습니다.`
+}
+
+function schedule(x) {
+  const today = Math.floor((Date.now() + 9 * 36e5) / DAY) * DAY
+  return `<div class="panel"><h2>작성 일정</h2><dl>${Object.entries(plan(x.key)).map(([k, t]) =>
+    `<dt>${stageName(k)}</dt><dd>${dayText(t)} ${k === 'd' ? '낮 12시' : '오후'}${t < today ? ' <small>지남</small>' : ''}</dd>`).join('')}</dl>`
+    + (x.y > 2027 ? '<small>이 해의 휴일은 아직 반영하지 않은 날짜입니다.</small>' : '') + '</div>'
+}
+
 function asks(x) {
   if (!S.asks) return ''
   const list = S.asks.filter(a => a.key === x.key).sort((a, b) => b.at - a.at), draft = drafts.get(x.key) ?? { page: 0, text: '' }
   if (x.files.f && !list.length) return ''
   return '<div class="panel"><h2>수정 요청</h2>'
-    + (x.files.f ? '' : `<p>${third(x) ? '금요일, 일요일, 휴일 마지막 날' : '금요일과 일요일'} 오후 1시 30분까지 적으면 그날 수정본에서 검토합니다.</p>`
+    + (x.files.f ? '' : `<p>${until(x)}</p>`
       + `<form><label>쪽 <select name="page">${pageOptions(Math.max(x.pages ?? 0, draft.page), draft.page)}</select></label>`
       + `<textarea name="text" maxlength="2000" rows="4" required placeholder="고칠 내용이나 새로 다룰 주제를 적어 주세요." aria-label="수정 요청 내용">${esc(draft.text)}</textarea>`
       + `<button class="btn main">보내기</button><p class="sent" role="status">${esc(S.sent)}</p></form>`)
@@ -245,7 +269,7 @@ function side(x) {
   const reads = news(x), n = reads.split('<li>').length - 1
   return (reads && `<div class="tabs"><button data-w="main">요청·핵심</button><button data-w="reads">관련 기사 ${n}</button></div>`)
     + `<div class="side" data-tab="main"><div class="asks">${asks(x)}</div>` + (points.length ? `<div class="panel points"><h2>이 호의 핵심</h2><ul>${points.map(m => `<li><span class="tag">${m[1]}쪽</span><p>${esc(m[2].trim())}</p></li>`).join('')}</ul></div>` : '')
-    + (x.files.f ? '' : `<div class="panel"><h2>작성 일정</h2><dl>${[...PLAN, ...(third(x) ? [['3차 수정', '휴일 마지막 날 오후']] : [])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`)
+    + (x.files.f ? '' : schedule(x))
     + (S.lost.length ? `<div class="panel"><h2>이름을 읽지 못한 파일</h2><p>${S.lost.map(esc).join('<br>')}</p><small>‘2027-01-04 초안.pdf’처럼 적으면 목록에 나옵니다.</small></div>` : '')
     + '</div>' + (reads && `<div class="side" data-tab="reads">${reads}</div>`)
 }
