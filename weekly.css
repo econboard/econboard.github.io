@@ -37,6 +37,20 @@
   aside p {font-size: 13px; color: #14233b;}
   aside ul {list-style: none;}
   aside li {padding: 7px 0;}
+  .asks:empty {display: none;}
+  .asks + .panel {margin-top: 12px;}
+  .asks:empty + .panel {margin-top: 0;}
+  form {display: grid; justify-items: start; gap: 8px; margin: 10px 0 4px;}
+  select, textarea {font: inherit; color: inherit; background: #e9edf3; border: 0; border-radius: 4px; padding: 6px 8px;}
+  textarea {width: 100%; resize: vertical;}
+  select:focus-visible, textarea:focus-visible {outline: 3px solid #ff7a2f; outline-offset: 1px;}
+  .sent:empty {display: none;}
+  .asks li {border-top: 1px solid #e1e7ef;}
+  .asks li p {white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 3px;}
+  .asks .reply {background: #f1f4f8; border-radius: 4px; padding: 6px 8px;}
+  .tag {display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 3px; margin-right: 6px; background: #e9edf3;}
+  .tag.y {background: #dbe8f8;}
+  .tag.w {background: #f6c9a6;}
   dl {display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13.5px;}
   dt {font-weight: 700;}
   dd {margin: 0; color: #55637a;}

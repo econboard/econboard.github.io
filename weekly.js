@@ -12,8 +12,9 @@ const PLAN = [['초안', '목요일 낮 12시'], ['1차 수정', '금요일 오�
 const stageName = k => STAGES.find(([s]) => s === k)[1]
 
 const el = Object.assign(document.createElement('div'), { className: 'weekly' })
-const S = { token: '', issues: null, key: '', stage: 'f', q: '', wide: false, compare: false, note: '' }
+const S = { token: '', issues: null, key: '', stage: 'f', q: '', wide: false, compare: false, note: '', asks: null, sent: '' }
 const papers = new Map() // 파일 번호 → 받은 PDF
+const drafts = new Map() // 호 → 보내기 전의 수정 요청. 로그인이 끊겨도 남겨 둔다
 let turn = 0
 try { S.token = sessionStorage.getItem(KEY) ?? '' } catch { /* 저장할 수 없는 브라우저에서는 새로 고칠 때 다시 로그인한다 */ }
 
@@ -24,9 +25,9 @@ export function mount(place) {
 }
 
 // --- 자료 창구 ---
-async function ask(act, id) {
+async function ask(act, more = {}) {
   const token = S.token
-  const answer = await fetch(API, { method: 'POST', body: JSON.stringify({ token, act, id }), signal: AbortSignal.timeout(60000) }).then(r => r.json())
+  const answer = await fetch(API, { method: 'POST', body: JSON.stringify({ ...more, token, act }), signal: AbortSignal.timeout(60000) }).then(r => r.json())
   if (token !== S.token) throw new Error('stale') // 기다리는 사이 로그아웃함
   if (answer.error) throw Object.assign(new Error(answer.error), { mail: answer.mail })
   return answer
@@ -34,7 +35,7 @@ async function ask(act, id) {
 
 function leave(note = '') {
   turn++
-  Object.assign(S, { token: '', issues: null, q: '', note })
+  Object.assign(S, { token: '', issues: null, asks: null, q: '', note, sent: '' })
   papers.clear()
   try { sessionStorage.removeItem(KEY) } catch { /* 저장된 것이 없다 */ }
   gate()
@@ -131,6 +132,7 @@ async function open() {
     if (!current()) S.key = issues[0].key
     S.stage = latest(current())
     frame()
+    readAsks()
   } catch (e) {
     if (mine !== turn || refused(e)) return
     console.error(e)
@@ -164,9 +166,60 @@ function list() {
   return html
 }
 
+// --- 수정 요청(팀원이 적고, 검토 결과가 답으로 달린다) ---
+const TONES = { 반영: 'y', '일부 반영': 'y', 접수: 'w', 보류: 'w' }
+const REFUSED = { text: '내용을 2,000자 안으로 적어 주세요.', many: '하루에 30건까지 보낼 수 있습니다. 내일 다시 보내 주세요.' }
+
+/** 요청을 읽지 못하면 요청란을 숨기고 보고서만 보여준다. */
+async function readAsks() {
+  try {
+    S.asks = (await ask('asks')).asks
+    if (S.issues && el.querySelector('.asks')) el.querySelector('.asks').innerHTML = asks(current())
+  } catch (e) {
+    if (!refused(e)) console.warn('asks', e.message)
+  }
+}
+
+function pageOptions(n, chosen) {
+  return ['전체', ...Array.from({ length: n }, (_, k) => `${k + 1}쪽`)].map((t, k) => `<option value="${k}"${k === chosen ? ' selected' : ''}>${t}</option>`).join('')
+}
+
+function asks(x) {
+  if (!S.asks) return ''
+  const list = S.asks.filter(a => a.key === x.key).sort((a, b) => b.at - a.at), draft = drafts.get(x.key) ?? { page: 0, text: '' }
+  if (x.files.f && !list.length) return ''
+  return '<div class="panel"><h2>수정 요청</h2>'
+    + (x.files.f ? '' : '<p>금요일과 일요일 오후 1시 30분까지 적으면 그날 수정본에서 검토합니다.</p>'
+      + `<form><label>쪽 <select name="page">${pageOptions(Math.max(x.pages ?? 0, draft.page), draft.page)}</select></label>`
+      + `<textarea name="text" maxlength="2000" rows="4" required placeholder="고칠 내용이나 새로 다룰 주제를 적어 주세요." aria-label="수정 요청 내용">${esc(draft.text)}</textarea>`
+      + `<button class="btn main">보내기</button><p class="sent" role="status">${esc(S.sent)}</p></form>`)
+    + `<ul>${list.map(a => `<li><span class="tag ${TONES[a.state] ?? 'n'}">${esc(a.state)}</span><small>${esc(a.who)}${a.mine ? ' (나)' : ''}, ${when(a.at)}, ${esc(STAGES.find(([k]) => k === a.stage)?.[1] ?? '')} ${a.page ? `${Number(a.page)}쪽` : '전체'}</small>`
+      + `<p>${esc(a.text)}</p>${a.reply ? `<p class="reply"><b>답변</b> ${esc(a.reply)}</p>` : ''}</li>`).join('')}</ul></div>`
+}
+
+async function send(form) {
+  const x = current(), key = x.key, text = form.text.value.trim(), say = t => { S.sent = t; const p = el.querySelector('.sent'); if (p) p.textContent = t }
+  if (!text) return
+  const button = form.querySelector('button')
+  button.disabled = true
+  say('보내고 있습니다.')
+  try {
+    const got = (await ask('ask', { key, stage: S.stage, page: Number(form.page.value), text })).ask
+    S.asks = [...S.asks, got]
+    drafts.delete(key)
+    S.sent = '접수했습니다.'
+    if (S.key === key) el.querySelector('.asks').innerHTML = asks(x)
+    else S.sent = ''
+  } catch (e) {
+    if (refused(e)) return
+    button.disabled = false
+    say(REFUSED[e.message] ?? '보내졌는지 확인하지 못했습니다. 새로 고쳐 목록에 없으면 다시 보내 주세요.')
+  }
+}
+
 function side(x) {
   const points = x.sum.split(/(?=\bp\d )/).map(t => /^p(\d) (.+)/s.exec(t)).filter(Boolean)
-  return (points.length ? `<div class="panel"><h2>이 호의 핵심</h2><ul>${points.map(m => `<li><small>${m[1]}쪽</small><p>${esc(m[2].trim())}</p></li>`).join('')}</ul></div>` : '')
+  return `<div class="asks">${asks(x)}</div>` + (points.length ? `<div class="panel"><h2>이 호의 핵심</h2><ul>${points.map(m => `<li><small>${m[1]}쪽</small><p>${esc(m[2].trim())}</p></li>`).join('')}</ul></div>` : '')
     + (x.files.f ? '' : `<div class="panel"><h2>작성 일정</h2><dl>${PLAN.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`)
     + (S.lost.length ? `<div class="panel"><h2>이름을 읽지 못한 파일</h2><p>${S.lost.map(esc).join('<br>')}</p><small>‘2027-01-04 초안.pdf’처럼 적으면 목록에 나옵니다.</small></div>` : '')
     + '<div class="panel out"><button class="btn" data-w="out">로그아웃</button></div>'
@@ -215,11 +268,18 @@ async function pdf(bytes) {
 /** 받은 파일은 창을 닫거나 로그아웃할 때까지 다시 받지 않는다. */
 function paper(id) {
   if (!papers.has(id)) {
-    const job = ask('file', id).then(({ pdf }) => Uint8Array.from(atob(pdf), c => c.charCodeAt(0)))
+    const job = ask('file', { id }).then(({ pdf }) => Uint8Array.from(atob(pdf), c => c.charCodeAt(0)))
     papers.set(id, job)
     job.catch(() => papers.delete(id))
   }
   return papers.get(id)
+}
+
+/** 쪽수는 PDF를 열어야 알 수 있으므로, 연 뒤에 요청란의 쪽 목록을 채운다. */
+function count(x, n) {
+  x.pages = n
+  const select = el.querySelector('.asks select')
+  if (select) select.innerHTML = pageOptions(Math.max(n, Number(select.value)), Number(select.value))
 }
 
 async function show(box, mine) {
@@ -235,6 +295,7 @@ async function show(box, mine) {
       await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise
       pages.push(canvas)
     }
+    if (box.dataset.file === current().files[S.stage]?.id) count(current(), doc.numPages)
     doc.destroy()
     if (mine === turn) box.replaceChildren(...pages)
   } catch (e) {
@@ -266,6 +327,7 @@ el.addEventListener('click', e => {
     S.key = key
     S.stage = latest(current())
     S.compare = false
+    S.sent = ''
     draw()
     el.querySelector('section').scrollIntoView({ block: 'nearest' })
   } else if (stage) { S.stage = stage; draw() }
@@ -274,9 +336,12 @@ el.addEventListener('click', e => {
   else if (w === 'again') draw()
   else if (w === 'pdf') print()
   else if (w === 'retry') open()
-  else if (w === 'out') { window.google?.accounts.id.disableAutoSelect(); leave() }
+  else if (w === 'out') { window.google?.accounts.id.disableAutoSelect(); drafts.clear(); leave() }
 })
+el.addEventListener('submit', e => { e.preventDefault(); send(e.target) })
 el.addEventListener('input', e => {
+  const form = e.target.closest('form')
+  if (form) return void drafts.set(S.key, { page: Number(form.page.value), text: form.text.value })
   S.q = e.target.value
   el.querySelector('.rows').innerHTML = list()
 })
