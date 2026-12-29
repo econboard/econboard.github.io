@@ -3,7 +3,7 @@
 import { esc } from './charts.js'
 
 // 로그인 등록 번호와 자료 창구 주소. 둘 다 공개되어도 되는 값이고, 비어 있으면 메뉴가 나오지 않는다.
-const CLIENT = '', API = ''
+const CLIENT = '548057981126-jbhuk8o4ejd8km5c019hekt55q3f9jg1.apps.googleusercontent.com', API = ''
 export const ready = () => Boolean(CLIENT && API)
 
 const KEY = 'econboard-weekly'
