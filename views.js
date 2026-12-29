@@ -3,13 +3,14 @@ import * as dd from './data.js'
 import * as charts from './charts.js'
 import { esc, signed } from './charts.js'
 import { plan } from './excel.js'
+import * as weekly from './weekly.js'
 
 // 화면을 고칠 때마다 0.01씩 올리고, 고친 날짜(yy-mm-dd)를 함께 적습니다 (N.NN)
-export const VERSION = '3.32', UPDATED = '26-12-24'
+export const VERSION = '3.33', UPDATED = '26-12-29'
 
 /** 로고를 누르면 가는 곳. 초기 페이지를 따로 만들면 여기만 바꿉니다. */
 export const HOME = 'view=board'
-const MENUS = { board: '상황판', week: '이번 주', theme: '주제별', country: '국가별', forecast: '전망치', report: '인쇄용 리포트' }
+const MENUS = { board: '상황판', week: '이번 주', theme: '주제별', country: '국가별', forecast: '전망치', report: '인쇄용 리포트', ...(weekly.ready() && { weekly: '주간경제동향' }) }
 const BASES = [['', '전체'], ['yoy', '전동비'], ['qoq', '전기비']]
 const PERIODS = [['1', '1년'], ['3', '3년'], ['5', '5년'], ['all', '전체']]
 const BOARD = ['GDP(분기)', '기준금리', 'CPI', '실업률', '수출', '소매판매', '산업생산']
@@ -38,7 +39,7 @@ const indicatorsOf = book => new Set([...book.values()].map(s => s.indicator))
 // cell 상황판에서 고른 칸, c 겹쳐 볼 나라, p 기간, b 차트에 보일 기준(비면 둘 다), f와 y는 전망치의 지표와 연도
 const DEFAULTS = { view: 'board', cell: '한국|CPI', theme: '물가·금리', ind: 'CPI', c: '', country: '한국', p: '3', b: '', week: '', f: '', y: '' }
 /** 메뉴마다 주소에 담는 값 */
-const FIELDS = { board: ['cell', 'p'], week: ['week'], theme: ['theme', 'ind', 'c', 'p', 'b'], country: ['country', 'p', 'b'], forecast: ['f', 'y'], report: [] }
+const FIELDS = { board: ['cell', 'p'], week: ['week'], theme: ['theme', 'ind', 'c', 'p', 'b'], country: ['country', 'p', 'b'], forecast: ['f', 'y'], report: [], weekly: [] }
 const has = (list, key) => list.some(([k]) => k === key)
 const years = state => state.p === 'all' ? null : Number(state.p)
 const picked = state => state.c.split(',').filter(Boolean)
