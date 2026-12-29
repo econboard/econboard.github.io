@@ -1,5 +1,5 @@
 // 주간경제동향 메뉴(팀원 전용). 이 저장소에는 보고서를 두지 않는다.
-// 구글 로그인으로 받은 증명을 Apps Script에 보내면, 허용 명단에 있는 사람에게만 비공개 드라이브의 PDF를 내준다.
+// 구글 로그인으로 받은 증명을 Apps Script에 보내면, EB 그룹 회원이나 허용 명단에 있는 사람에게만 비공개 드라이브의 PDF를 내준다.
 import { esc } from './charts.js'
 
 // 로그인 등록 번호와 자료 창구 주소. 둘 다 공개되어도 되는 값이고, 비어 있으면 메뉴가 나오지 않는다.
@@ -43,7 +43,7 @@ function leave(note = '') {
 /** 로그인이 끝났거나 명단에 없으면 로그인 화면으로 돌려보내고 true. */
 function refused(e) {
   if (e.message === 'login') leave('로그인 시간이 지났습니다. 다시 로그인해 주세요.')
-  else if (e.message === 'denied') leave(`${e.mail} 계정은 허용 명단에 없습니다. 담당자에게 등록을 요청해 주세요.`)
+  else if (e.message === 'denied') leave(`${e.mail} 계정은 아직 등록되지 않았습니다. 화면 아래의 ‘팀원 등록 신청’으로 신청하고 승인받으면 볼 수 있습니다.`)
   else return e.message === 'stale'
   return true
 }
