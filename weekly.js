@@ -12,11 +12,20 @@ const PLAN = [['초안', '목요일 낮 12시'], ['1차 수정', '금요일 오�
 const stageName = k => STAGES.find(([s]) => s === k)[1]
 
 const el = Object.assign(document.createElement('div'), { className: 'weekly' })
-const S = { token: '', issues: null, key: '', stage: 'f', q: '', wide: false, compare: false, note: '', asks: null, sent: '' }
+const S = { token: '', issues: null, key: '', stage: 'f', q: '', wide: false, compare: false, note: '', asks: null, sent: '', tab: 'main' }
+/** 상단 메뉴 줄의 검색창 왼쪽에 두는 로그아웃 단추. 어느 메뉴에서나 로그인한 동안만 보인다. */
+const exit = Object.assign(document.createElement('button'), { className: 'signout', title: '주간경제동향 메뉴의 구글 로그인을 끝냅니다', innerHTML: '<small>주간경제동향</small>로그아웃' })
 const papers = new Map() // 파일 번호 → 받은 PDF
 const drafts = new Map() // 호 → 보내기 전의 수정 요청. 로그인이 끊겨도 남겨 둔다
 let turn = 0
 try { S.token = sessionStorage.getItem(KEY) ?? '' } catch { /* 저장할 수 없는 브라우저에서는 새로 고칠 때 다시 로그인한다 */ }
+
+/** 화면을 새로 그릴 때마다 app.js가 불러 상단에 단추를 다시 놓는다. */
+export function corner(header) {
+  exit.hidden = !S.token
+  header.querySelector('.find').before(exit)
+}
+exit.onclick = () => { window.google?.accounts.id.disableAutoSelect(); drafts.clear(); leave() }
 
 /** 상단에서 메뉴를 고르면 app.js가 부른다. 자료를 다시 읽어 화면을 새로 그려도 보던 곳이 그대로 남는다. */
 export function mount(place) {
@@ -35,10 +44,12 @@ async function ask(act, more = {}) {
 
 function leave(note = '') {
   turn++
-  Object.assign(S, { token: '', issues: null, asks: null, q: '', note, sent: '' })
+  Object.assign(S, { token: '', issues: null, asks: null, q: '', note, sent: '', tab: 'main' })
+  exit.hidden = true
   papers.clear()
   try { sessionStorage.removeItem(KEY) } catch { /* 저장된 것이 없다 */ }
-  gate()
+  if (el.isConnected) gate()
+  else el.replaceChildren() // 다른 메뉴에서 로그아웃하면 다음에 들어올 때 로그인 화면을 그린다
 }
 
 /** 로그인이 끝났거나 명단에 없으면 로그인 화면으로 돌려보내고 true. */
@@ -60,6 +71,7 @@ const loadGoogle = () => google ??= new Promise((done, fail) => {
       callback: ({ credential }) => {
         S.token = credential
         S.note = ''
+        exit.hidden = false
         try { sessionStorage.setItem(KEY, credential) } catch { /* 이 창에서만 쓴다 */ }
         open()
       },
@@ -128,7 +140,7 @@ async function open() {
     if (mine !== turn) return
     Object.assign(S, { issues, lost })
     if (!issues.length) {
-      el.innerHTML = '<div class="panel lock"><h1>주간경제동향</h1><p>보관 폴더에 아직 보고서가 없습니다.</p><button class="btn" data-w="out">로그아웃</button></div>'
+      el.innerHTML = '<div class="panel lock"><h1>주간경제동향</h1><p>보관 폴더에 아직 보고서가 없습니다.</p></div>'
       return
     }
     if (!current()) S.key = issues[0].key
@@ -139,7 +151,7 @@ async function open() {
     if (mine !== turn || refused(e)) return
     console.error(e)
     el.innerHTML = '<div class="panel lock"><h1>주간경제동향</h1><p>보고서 목록을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.</p>'
-      + '<button class="btn main" data-w="retry">다시 시도</button> <button class="btn" data-w="out">로그아웃</button></div>'
+      + '<button class="btn main" data-w="retry">다시 시도</button></div>'
   }
 }
 
@@ -224,16 +236,24 @@ function news(x) {
   const issues = (Array.isArray(x.links) ? x.links : []).map(g => ({
     issue: g.issue, items: (g.items ?? []).filter(a => /^https:\/\//i.test(a.url)).sort((a, b) => (a.where !== '국내') - (b.where !== '국내')),
   })).filter(g => g.items.length)
-  return issues.length ? `<div class="panel reads"><h2>관련 기사</h2>${issues.map(g => `<h3>${esc(g.issue ?? '')}</h3><ul>${g.items.map(a =>
+  return issues.length ? `<div class="panel reads">${issues.map(g => `<h3>${esc(g.issue ?? '')}</h3><ul>${g.items.map(a =>
     `<li><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.title || a.url)}</a><small>${[a.where, a.src, a.at].filter(Boolean).map(t => esc(String(t))).join(', ')}</small></li>`).join('')}</ul>`).join('')}</div>` : ''
 }
 
 function side(x) {
   const points = x.sum.split(/(?=\bp\d )/).map(t => /^p(\d) (.+)/s.exec(t)).filter(Boolean)
-  return news(x) + `<div class="asks">${asks(x)}</div>` + (points.length ? `<div class="panel"><h2>이 호의 핵심</h2><ul>${points.map(m => `<li><small>${m[1]}쪽</small><p>${esc(m[2].trim())}</p></li>`).join('')}</ul></div>` : '')
+  const reads = news(x), n = reads.split('<li>').length - 1
+  return (reads && `<div class="tabs"><button data-w="main">요청·핵심</button><button data-w="reads">관련 기사 ${n}</button></div>`)
+    + `<div class="side" data-tab="main"><div class="asks">${asks(x)}</div>` + (points.length ? `<div class="panel points"><h2>이 호의 핵심</h2><ul>${points.map(m => `<li><span class="tag">${m[1]}쪽</span><p>${esc(m[2].trim())}</p></li>`).join('')}</ul></div>` : '')
     + (x.files.f ? '' : `<div class="panel"><h2>작성 일정</h2><dl>${[...PLAN, ...(third(x) ? [['3차 수정', '휴일 마지막 날 오후']] : [])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`)
     + (S.lost.length ? `<div class="panel"><h2>이름을 읽지 못한 파일</h2><p>${S.lost.map(esc).join('<br>')}</p><small>‘2027-01-04 초안.pdf’처럼 적으면 목록에 나옵니다.</small></div>` : '')
-    + '<div class="panel out"><button class="btn" data-w="out">로그아웃</button></div>'
+    + '</div>' + (reads && `<div class="side" data-tab="reads">${reads}</div>`)
+}
+
+/** 두 탭을 모두 그려 두고 보이는 쪽만 바꾼다. 쓰던 수정 요청이 그대로 남는다. */
+function turnTab() {
+  el.querySelectorAll('[data-tab]').forEach(d => { d.hidden = d.dataset.tab !== S.tab })
+  el.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === S.tab))
 }
 
 /** 고른 단계 바로 앞에 올라온 단계. 비교할 것이 없으면 undefined. */
@@ -244,7 +264,7 @@ function view(x) {
   if (!old) S.compare = false
   return `<div class="head"><h1>${label(x)}</h1><p>${x.y}년 ${esc(x.name)}</p><div class="tools">`
     + (old ? `<button class="btn${S.compare ? ' main' : ''}" data-w="compare" aria-pressed="${S.compare}">${stageName(old)}과 비교</button>` : '')
-    + (S.compare ? '' : `<button class="btn" data-w="wide">${S.wide ? '두 쪽씩 보기' : '크게 보기'}</button>`)
+    + (S.compare ? '' : `<button class="btn" data-w="wide">${S.wide ? '원래 크기로' : '크게 보기'}</button>`)
     + '<button class="btn" data-w="pdf">인쇄용 PDF 열기</button></div></div>'
     + `<div class="stages">${STAGES.filter(([k]) => k !== 'r3' || third(x)).map(([k, n]) => `<button class="stage${k === S.stage ? ' on' : ''}" data-stage="${k}"${x.files[k] ? '' : ' disabled'}><b>${n}</b><span>${x.files[k] ? (k === 'f' && x.text ? `${x.m}월 ${x.d}일` : when(x.files[k].at)) : '없음'}</span></button>`).join('')}</div>`
     + (S.compare ? `<div class="cmp">${[old, S.stage].map(k => `<div><h2>${stageName(k)}</h2><div class="pages one" data-file="${x.files[k].id}"></div></div>`).join('')}</div>`
@@ -261,6 +281,7 @@ function draw() {
   const x = current()
   el.querySelector('.rows').innerHTML = list()
   el.querySelector('aside').innerHTML = side(x)
+  turnTab()
   el.querySelector('section').innerHTML = view(x)
   const mine = ++turn
   el.querySelectorAll('[data-file]').forEach(box => show(box, mine))
@@ -339,6 +360,7 @@ el.addEventListener('click', e => {
     S.stage = latest(current())
     S.compare = false
     S.sent = ''
+    S.tab = 'main'
     draw()
     el.querySelector('section').scrollIntoView({ block: 'nearest' })
   } else if (stage) { S.stage = stage; draw() }
@@ -347,7 +369,7 @@ el.addEventListener('click', e => {
   else if (w === 'again') draw()
   else if (w === 'pdf') print()
   else if (w === 'retry') open()
-  else if (w === 'out') { window.google?.accounts.id.disableAutoSelect(); drafts.clear(); leave() }
+  else if (w === 'main' || w === 'reads') { S.tab = w; turnTab() }
 })
 el.addEventListener('submit', e => { e.preventDefault(); send(e.target) })
 el.addEventListener('input', e => {

@@ -1,6 +1,6 @@
 /* 주간경제동향 메뉴 */
 .root .weekly {
-  main {grid-template-columns: 270px minmax(0, 1fr) 300px; align-items: start;}
+  main {grid-template-columns: 250px minmax(0, 1fr) 350px; align-items: start;}
   .list {padding: 14px 0 8px; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto;}
   .ask {padding: 0 14px 8px;}
   input {width: 100%; background: #e9edf3; border: 0; border-radius: 4px; padding: 8px 10px; font-size: 14px;}
@@ -33,32 +33,43 @@
   .cmp h2 {padding: 2px 4px 8px;}
   .wait {grid-column: 1 / -1; padding: 60px 20px; text-align: center;}
   .wait .btn {margin-top: 12px;}
-  aside h2 {margin-bottom: 6px;}
-  aside p {font-size: 13px; color: #14233b;}
+  aside {display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;}
+  .side {display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;}
+  .side[hidden], .asks:empty {display: none;}
+  .side .panel {margin: 0; padding: 18px 20px 20px;}
+  aside h2 {font-size: 18px; padding-bottom: 9px; margin-bottom: 12px; border-bottom: 2px solid #0c4da2;}
+  aside p {font-size: 15px; line-height: 1.6; color: #14233b; word-break: keep-all; overflow-wrap: anywhere;}
+  aside small {font-size: 13px;}
   aside ul {list-style: none;}
-  aside li {padding: 7px 0;}
-  .reads h3 {font-size: 13.5px; line-height: 1.4; margin: 12px 0 2px;}
-  .reads li {padding: 4px 0;}
-  .reads a {display: block; color: #0c4da2; font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere;}
+  aside li {padding: 11px 0;}
+  aside li + li {border-top: 1px solid #dfe5ee;}
+  .points li:first-child {padding-top: 0;}
+  .points li:last-child {padding-bottom: 0;}
+  .points p {margin-top: 4px;}
+  .tabs {display: grid; grid-template-columns: 1fr 1fr; gap: 4px;}
+  .tabs button {background: #fff; border-radius: 4px; padding: 11px 8px; font-size: 16px; font-weight: 700; text-align: center;}
+  .tabs button:hover {background: #dbe8f8;}
+  .tabs button[aria-pressed=true] {background: #0c4da2; color: #fff;}
+  .reads h3 {font-size: 16px; line-height: 1.45; margin: 24px 0 2px; padding-bottom: 7px; border-bottom: 2px solid #0c4da2; word-break: keep-all;}
+  .reads h3:first-child {margin-top: 0;}
+  .reads li {padding: 10px 0;}
+  .reads a {display: block; color: #0c4da2; font-size: 15px; line-height: 1.5; margin-bottom: 2px; overflow-wrap: anywhere;}
   .reads a:focus-visible {outline: 3px solid #ff7a2f; outline-offset: 1px;}
-  .reads + .asks {margin-top: 12px;}
-  .asks:empty {display: none;}
-  .asks + .panel {margin-top: 12px;}
-  .asks:empty:first-child + .panel {margin-top: 0;}
-  form {display: grid; justify-items: start; gap: 8px; margin: 10px 0 4px;}
+  form {display: grid; justify-items: start; gap: 10px; margin: 12px 0 4px; font-size: 15px;}
+  form .btn {font-size: 15px; padding: 8px 18px;}
   select, textarea {font: inherit; color: inherit; background: #e9edf3; border: 0; border-radius: 4px; padding: 6px 8px;}
   textarea {width: 100%; resize: vertical;}
   select:focus-visible, textarea:focus-visible {outline: 3px solid #ff7a2f; outline-offset: 1px;}
   .sent:empty {display: none;}
-  .asks li {border-top: 1px solid #e1e7ef;}
+  .asks ul:not(:empty) {margin-top: 14px; border-top: 1px solid #dfe5ee;}
   .asks li p {white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 3px;}
-  .asks .reply {background: #f1f4f8; border-radius: 4px; padding: 6px 8px;}
-  .tag {display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 3px; margin-right: 6px; background: #e9edf3;}
+  .asks .reply {background: #f1f4f8; border-radius: 4px; padding: 8px 10px;}
+  .tag {display: inline-block; font-size: 13px; font-weight: 700; padding: 1px 7px; border-radius: 3px; margin-right: 6px; background: #e9edf3;}
   .tag.y {background: #dbe8f8;}
   .tag.w {background: #f6c9a6;}
-  dl {display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13.5px;}
+  dl {display: grid; grid-template-columns: auto 1fr; gap: 9px 16px; margin: 0; font-size: 15px;}
   dt {font-weight: 700;}
-  dd {margin: 0; color: #55637a;}
+  dd {margin: 0; color: #33435c;}
   .lock {max-width: 460px; margin: 70px auto 160px; padding: 30px 32px;}
   .lock h1 {font-size: 27px; margin-bottom: 10px;}
   .lock p {font-size: 15px; margin-bottom: 18px;}
@@ -66,14 +77,34 @@
   .lock .say {color: #b3261e; margin: 12px 0;}
   .lock .say:empty {display: none;}
 }
+/* 상단 메뉴 줄의 로그아웃. 로그인한 동안에는 메뉴 줄의 간격을 조금 줄여 자리를 낸다. */
+.root .signout {margin-left: auto; flex: none; background: #1d4580; color: #fff; border-radius: 4px; padding: 4px 12px 5px; font-size: 14px; font-weight: 700; line-height: 1.35; text-align: center; white-space: nowrap;}
+.root .signout[hidden] {display: none;}
+.root .signout:hover {background: #2c5a9e;}
+.root .signout small {display: block; color: #c3d1e7;}
+.root .signout:not([hidden]) + .find {margin-left: 0; flex-basis: 260px;}
+.root header:has(.signout:not([hidden])) {gap: 18px; .brand {margin-right: 6px;} nav {gap: 20px;}}
+@media (max-width: 1430px) {
+  .root header:has(.signout:not([hidden])) {padding: 0 16px; gap: 14px; nav {gap: 15px;}}
+}
+@media (max-width: 1350px) {
+  .root .weekly main {grid-template-columns: 220px minmax(0, 1fr) 310px;}
+  .root header:has(.signout:not([hidden])) {flex-wrap: wrap; gap: 0 14px; padding-top: 8px; .signout, .find {order: 2;} nav {order: 3; width: 100%;} .menu {padding: 9px 0 8px;}}
+}
+/* 태블릿: 오른쪽 칸을 지면 아래로 보내지 않고 호 목록 아래에 둔다 */
 @media (max-width: 1180px) {
-  .root .weekly main {grid-template-columns: 230px minmax(0, 1fr);}
-  .root .weekly aside {grid-column: 2;}
+  .root .weekly main {grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: auto 1fr;}
+  .root .weekly .list {position: static; max-height: 260px;}
+  .root .weekly aside {grid-area: 2 / 1;}
+  .root .weekly section {grid-area: 1 / 2 / 3;}
+}
+@media (max-width: 960px) {
+  .root .weekly main {grid-template-columns: 270px minmax(0, 1fr); padding: 10px;}
+  .root .weekly .pages {grid-template-columns: minmax(0, 1fr);}
+  .root .weekly [data-w=wide] {display: none;}
 }
 @media (max-width: 760px) {
-  .root .weekly main {grid-template-columns: minmax(0, 1fr); padding: 10px;}
-  .root .weekly .list {position: static; max-height: 300px;}
-  .root .weekly aside {grid-column: 1;}
+  .root .weekly main {grid-template-columns: minmax(0, 1fr); grid-template-rows: none;}
+  .root .weekly :is(aside, section) {grid-area: auto;}
   .root .weekly .stages {grid-auto-flow: row; grid-template-columns: 1fr 1fr;}
-  .root .weekly .pages {grid-template-columns: 1fr;}
 }

@@ -203,6 +203,7 @@ function render() {
     + (store.missingOther ? warn('전기비 자료를 읽지 못해 시트에 있는 값만 보여줍니다. 잠시 뒤 새로 고쳐 주세요.') : '')
     + body(state) + (state.view === 'report' ? '' : views.footer()) // 리포트에는 QR이 이미 들어 있다
   root.append(tip)
+  if (weekly.ready()) weekly.corner(root.querySelector('header'))
   if (state.view === 'weekly') weekly.mount(root.querySelector('#weekly'))
   tip.hidden = true
   if (state.view === 'report') root.querySelector('.report').srcdoc = report.build(store.rows, book, `${date} ${time}`)
