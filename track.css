@@ -3,9 +3,6 @@
   main {grid-template-columns: minmax(0, 1fr); gap: 12px;}
   .lead {display: flex; align-items: center; flex-wrap: wrap; gap: 10px 24px; padding: 6px 4px 0;}
   .lead h1 {font-size: 27px;} .lead p {font-size: 15px; color: #33435c; margin-top: 3px;}
-  .kinds {display: flex; gap: 5px; flex-wrap: wrap; margin-left: auto;}
-  .kinds button {background: #fff; border-radius: 4px; padding: 8px 14px; font-size: 14px;}
-  .kinds button[aria-pressed=true] {background: #0c4da2; color: #fff; font-weight: 700;}
   .few {background: #fff3ea; border-left: 5px solid #ff7a2f; padding: 11px 16px; font-size: 15px; color: #14233b;}
   .marks {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr); gap: 12px;}
   .marks .panel {margin: 0;}
@@ -33,7 +30,7 @@
   .ok, .no, .eq {display: inline-block; line-height: 1.45; border-radius: 3px; padding: 3px 8px; font-size: 13px; font-weight: 700; margin-left: 4px;}
   .ok {background: #dbe8f8; color: #0a3f86;} .no {background: #f6d9c6; color: #7c2f06;} .eq {background: #e9edf3; color: #33435c;}
 }
-@media (max-width: 1180px) {.root .versus .marks {grid-template-columns: 1fr 1fr;} .root .versus main {padding: 10px;} .root .versus .kinds {margin-left: 0;}}
+@media (max-width: 1180px) {.root .versus .marks {grid-template-columns: 1fr 1fr;} .root .versus main {padding: 10px;}}
 @media (max-width: 960px) {.root .versus .gap {display: none;} .root .versus :is(td, th) {padding-left: 7px; padding-right: 7px;} .root .versus .two b {font-size: 29px;} .root .versus .tags {white-space: normal; min-width: 110px;} .root .versus td.wrap {min-width: 120px;}}
 /* 고른 메뉴는 굵어진다. 영문은 굵으면 넓어져 옆 메뉴가 밀리므로 굵은 글자만큼 자리를 잡아 둔다. */
 .root .menu[data-go="view=track"]::after {content: '시장 vs. AI'; display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700;}

@@ -6,7 +6,7 @@ import { plan } from './excel.js'
 import * as team from './team.js'
 
 // 화면을 고칠 때마다 0.01씩 올리고, 고친 날짜(yy-mm-dd)를 함께 적습니다 (N.NN)
-export const VERSION = '3.46', UPDATED = '26-12-30'
+export const VERSION = '3.47', UPDATED = '26-12-30'
 
 /** 로고를 누르면 가는 곳. 초기 페이지를 따로 만들면 여기만 바꿉니다. */
 export const HOME = 'view=board'
@@ -85,8 +85,12 @@ export function top(state, book, readAt, badge = '') {
     + `<datalist id="find-list">${options}</datalist><small>DB에서 자료를 읽은 시각 ${readAt}</small></div></header>`
 }
 
-/** 인쇄용 리포트 위의 탭. 고른 기준대로 화면과 인쇄가 함께 바뀐다. */
-export const reportTabs = state => `<div class="bar"><nav>${[['', '전동비·전기비 함께'], ['yoy', '전동비만'], ['qoq', '전기비만']].map(([k, t]) => go(state, t, { b: k }, { on: state.b === k, cls: 'tab' })).join('')}</nav></div>`
+/** 서브메뉴 한 줄: 이름표와 큰 단추, 오른쪽에 보기 설정. 주제별의 '세부 지표' 줄과 같은 모양으로 모든 메뉴가 쓴다. */
+export const pickRow = (label, chips, right = '') => `<div class="bar second picks-row"><span class="label">${label}</span><span class="group main">${chips}</span>${right && `<span class="right">${right}</span>`}</div>`
+
+/** 인쇄용 리포트의 서브메뉴. 고른 기준대로 화면과 인쇄가 함께 바뀐다. */
+export const reportMenu = state => pickRow('표시 기준', [['', '전동비·전기비 함께'], ['yoy', '전동비만'], ['qoq', '전기비만']].map(([k, t]) => go(state, t, { b: k }, { on: state.b === k })).join(''),
+  '<button class="btn main" data-do="print">인쇄 또는 PDF 저장</button>')
 
 export const footer = () =>
   `<footer><p><span><b class="onepage">Econ Board</b> (former One Page Economic Report) - IBK ERI (<button class="version" data-do="admin">ver.${VERSION}</button>, '${UPDATED}).<br>Made by <u>curious@ibk.co.kr</u> with ChatGPT / Version up with Gemini, Claude</span></p>`
@@ -366,7 +370,7 @@ export function theme(state, book) {
   const [title, text] = headline(state.ind, items), chosen = items.filter(s => chosenNames.includes(s.country)), over = chosen.length > 1
   const note = sourceNote(over ? chosen : items)
   return `<div class="bar"><nav>${tabs}</nav></div>`
-    + `<div class="bar second picks-row"><span class="label">세부 지표</span><span class="group main">${chips}</span></div>`
+    + pickRow('세부 지표', chips)
     + `<div class="bar second"><span class="label">겹쳐 볼 나라</span><span class="group">${picks}</span>${clear}<span class="right">${hasViews(items) ? bases(state) : ''}${periods(state)}</span></div>`
     + `<main class="theme"><div class="lead"><h1>${esc(title)}</h1><p>${esc(text)}</p>`
     + `${chosen.length === 1 ? '<p class="foot">한 나라를 더 고르면 한 그래프에 겹쳐 보여줍니다.</p>' : ''}</div>`
@@ -469,7 +473,7 @@ export function country(state, book) {
   const items = ordered(book).filter(s => s.country === state.country), note = sourceNote(items)
   const cards = items.map(s => card(state, s, name(s.indicator), s.unit, [380, 128, 66], sourceNote([s]))).join('')
   const [head, rows] = rowsOf(items, years(state))
-  return `<div class="bar"><span class="group">${picks}</span><span class="right">${bases(state)}${periods(state)}</span></div>`
+  return pickRow('국가', picks, bases(state) + periods(state))
     + `<main class="country"><section class="panel take"><div class="title"><h1>${esc(state.country)}</h1><p>선은 전동비(금리·실업률·무역수지·비축률은 원래 값), 막대는 전기비입니다. 지표 이름을 누르면 크게 봅니다.</p></div>`
     + `<div class="cards wide">${cards}</div><p class="foot">${esc(note)}</p>${tools(`${state.country} 주요 지표`, head, rows, note, { chart: false, drawn: plan(items, years(state)) })}</section></main>`
 }

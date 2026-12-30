@@ -191,7 +191,7 @@ function body(state) {
     case 'theme': return views.theme(state, book)
     case 'country': return views.country(state, book)
     case 'forecast': return outlook ? forecasts.view(state, outlook, today) : warn('전망치 자료를 읽지 못했습니다. 잠시 뒤 새로 고쳐 주세요.')
-    case 'report': return views.reportTabs(state) + '<iframe class="report" title="인쇄용 리포트"></iframe>'
+    case 'report': return views.reportMenu(state) + '<iframe class="report" title="인쇄용 리포트"></iframe>'
     case 'track': return '<div id="track"></div>'
     case 'weekly': return '<div id="weekly"></div>'
   }
@@ -270,6 +270,7 @@ root.onclick = e => {
     case 'xlsx':
       download(workbook(views.workbooks[button.dataset.file]), button.dataset.name + '.xlsx')
       return say(button, '저장됨')
+    case 'print': return root.querySelector('.report').contentWindow.print()
     case 'admin': return store.isAdmin ? undefined : admin.ask(reread)
     case 'leave': admin.close(); return reread()
     case 'link': {

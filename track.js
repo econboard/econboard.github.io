@@ -79,7 +79,8 @@ function results(rows, next) {
 function draw() {
   const rows = S.rows.filter(r => last(r) && (S.kind === '전체' || r.kind === S.kind)).sort((a, b) => a.release < b.release ? -1 : 1)
   const wait = rows.filter(r => r.actual == null), done = rows.filter(r => r.actual != null), js = done.filter(r => !yearly(r)).map(judge), soon = wait.filter(r => !yearly(r))
-  el.innerHTML = `<main><div class="lead"><div><h1>시장 vs. AI</h1><p>발표 전에 시장 예상치와 AI(Claude)의 전망을 적어 두고, 발표되면 채점합니다. AI 전망은 기관의 공식 전망이 아닙니다.</p></div><div class="kinds">${KINDS.map(k => `<button data-kind="${k}" aria-pressed="${k === S.kind}">${k}</button>`).join('')}</div></div>`
+  el.innerHTML = `<div class="bar second picks-row"><span class="label">지표 종류</span><span class="group main">${KINDS.map(k => `<button class="chip${k === S.kind ? ' on' : ''}" data-kind="${k}" aria-pressed="${k === S.kind}">${k}</button>`).join('')}</span></div>`
+    + `<main><div class="lead"><div><h1>시장 vs. AI</h1><p>발표 전에 시장 예상치와 AI(Claude)의 전망을 적어 두고, 발표되면 채점합니다. AI 전망은 기관의 공식 전망이 아닙니다.</p></div></div>`
     + (js.length && js.length < 10 ? `<div class="few">채점한 전망이 ${js.length}건뿐입니다. 10건이 쌓이기 전의 비율은 참고만 해 주세요.</div>` : '')
     + `<div class="marks">${pair('정합률', '실제 값과의 차이가 허용 오차 안에 든 비율입니다.', rate(js.map(j => j.ok)), rate(js.map(j => j.mok)))}${pair('방향 적중률', '이전보다 오를지, 내릴지, 같을지를 맞힌 비율입니다.', rate(js.map(j => j.dir)), rate(js.map(j => j.mdir)))}${wins(js)}${trend(js)}</div>`
     + upcoming(soon, '발표를 기다리는 전망', '등록한 전망은 지우거나 고치지 않습니다. 생각이 바뀌면 뒤에 덧붙입니다.') + results(done.filter(r => !yearly(r)), soon[0])

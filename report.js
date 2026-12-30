@@ -9,6 +9,9 @@ const COLORS = {
 const KINDS = { yoy: '전동비', qoq: '전기비' }
 const ANNUAL = 'GDP(연간)', QUARTER = 'GDP(분기)'
 
+/** 모든 표의 첫 두 칸(지표명, 기준)은 너비가 같고, 나머지 칸은 남은 너비를 똑같이 나눈다. */
+const COLS = '<colgroup><col style="width:96px"><col style="width:56px"></colgroup>'
+
 const page = (now, only) => `
     <html><head><style>
     @page { size: A4 portrait; margin: 12mm 6mm 6mm 6mm; }
@@ -21,20 +24,16 @@ const page = (now, only) => `
     /* [간격 조정] 국가명 h3 타이틀의 상하 마진 여백을 슬림하게 축소 */
     h3 { margin: 2px 0 6px 0; font-size: 15pt; font-weight: bold; border-left: 6px solid #222; padding-left: 12px; }
 
-    .name { text-align: left; padding-left: 5px; white-space: nowrap; }
+    table { table-layout: fixed; }
+    .name { text-align: left; padding-left: 5px; word-break: keep-all; }
+    td[colspan].name { white-space: nowrap; }
     .unit, .kind { font-size: 7pt; }
-    .kind { width: 1%; white-space: nowrap; padding: 1px 5px; }
+    .kind { white-space: nowrap; }
     tr.over td:not(.name) { border-bottom: 1px dashed #777; }
     tr.under td { border-top: 1px dashed #777; }
 
-    .print-button-container { text-align: left; margin-bottom: 25px; }
-    .print-button { padding: 8px 16px; font-weight: bold; cursor: pointer; border: 2px solid #333; background: #fff; border-radius: 4px; }
-    @media print { .print-button-container { display: none !important; } }
+    @media screen { body { margin: 22px 24px; } }
     </style></head><body>
-
-    <div class="print-button-container">
-        <button class="print-button" onclick="window.print()">🖨️ 인쇄 또는 PDF 저장</button>
-    </div>
 
     <!-- 인쇄용 고해상도 헤더 영역 -->
     <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 35px;">
@@ -111,7 +110,9 @@ export function build(rows, book, now, only = '') {
     const kinds = quarter ? [quarter.base, ...(others.get(`${country}|${QUARTER}`) ?? []).map(o => o.basis)].map(b => kindOf(dd.growthKind(b) || dd.YOY)) : []
     if (only && quarter && !kinds.includes(only)) absent.push(`${country} ${QUARTER}`)
     if (annual || (quarter && (!only || kinds.includes(only)))) {
-      const py = annual ? lastOf([...annual.values.keys()], 4) : [], pq = quarter && (!only || kinds.includes(only)) ? lastOf([...quarter.values.keys()], 8) : []
+      const py = annual ? lastOf([...annual.values.keys()], 4) : []
+      while (py.length && py.length < 4) py.unshift(String(Number(py[0]) - 1)) // 나라마다 칸 수를 맞춘다
+      const pq = quarter && (!only || kinds.includes(only)) ? lastOf([...quarter.values.keys()], 8) : []
       const lines = new Map(), put = (basis, k, values) => { // 기준 → [연간 값, 분기 값]
         if (!lines.has(basis)) lines.set(basis, [])
         lines.get(basis)[k] = values
@@ -119,12 +120,12 @@ export function build(rows, book, now, only = '') {
       if (annual) put(dd.growthKind(annual.base) || dd.YOY, 0, annual.values)
       if (quarter) put(dd.growthKind(quarter.base) || dd.YOY, 1, quarter.values)
       for (const { basis, values } of others.get(`${country}|${QUARTER}`) ?? []) put(basis, 1, values)
-      html += '<table><tr><th style="width:110px;" rowspan="2">기준</th>'
+      html += `<table>${COLS}<tr><th colspan="2" rowspan="2">기준</th>`
       if (py.length) html += `<th colspan="${py.length}"><b>GDP(연간)</b> (${esc(annual.unit)})</th>`
       if (pq.length) html += `<th colspan="${pq.length}"><b>GDP(분기)</b> (${esc(quarter.unit)})</th>`
       html += `</tr><tr>${headers([...py, ...pq])}</tr>`
       for (const [basis, [y, q]] of [...lines].filter(([basis]) => !only || kindOf(basis) === only).sort((a, b) => (a[0] !== dd.YOY) - (b[0] !== dd.YOY))) { // 전동비 행이 먼저 온다
-        html += `<tr><td style="text-align:left; padding-left:5px;"><b>${basis}</b></td>${cells(y, py)}${cells(q, pq)}</tr>`
+        html += `<tr><td class="name" colspan="2"><b>${basis}</b></td>${cells(y, py)}${cells(q, pq)}</tr>`
       }
       html += '</table>'
     }
@@ -134,19 +135,19 @@ export function build(rows, book, now, only = '') {
       const periods = lastOf(rest.flatMap(([, t]) => [...t.values.keys()]), 12)
       const rank = i => { const k = dd.INDICATOR_ORDER.indexOf(i); return k < 0 ? 99 : k }
       const items = rest.sort((a, b) => rank(a[1].indicator) - rank(b[1].indicator)).map(([k, t]) => ({ t, lines: pickLines(t, others.get(k) ?? [], book.get(k)?.versus, only) }))
-      const shown = items.filter(x => x.lines.length), wide = shown.some(x => x.lines.length > 1)
+      const shown = items.filter(x => x.lines.length)
       for (const { t } of items.filter(x => !x.lines.length)) absent.push(`${country} ${t.indicator}`)
-      html += `<table><tr><th style="width:110px;"${wide ? ' colspan="2"' : ''}>지표명</th>${headers(periods)}</tr>`
+      html += `<table>${COLS}<tr><th colspan="2">지표명</th>${headers(periods)}</tr>`
       for (const { t, lines } of shown) {
         const units = dd.unique(lines.map(l => l.unit)), name = note => `<b>${esc(t.indicator)}</b>${note && ` <span class="unit">(${esc(note)})</span>`}`
         if (lines.length === 1) {
           const [{ unit, label, values }] = lines
-          html += `<tr><td class="name"${wide ? ' colspan="2"' : ''}>${name([unit, label].filter(Boolean).join(', '))}</td>${cells(values, periods)}</tr>`
+          html += `<tr><td class="name" colspan="2">${name([unit, label].filter(Boolean).join(', '))}</td>${cells(values, periods)}</tr>`
           continue
         }
-        lines.forEach(({ unit, label, values }, n) => { // 지표명은 한 칸으로 모으고 기준마다 점선으로 나눈다
+        lines.forEach(({ kind, unit, label, values }, n) => { // 지표명은 한 칸으로 모으고 기준마다 점선으로 나눈다
           const edge = [n && 'under', n < lines.length - 1 && 'over'].filter(Boolean).join(' ')
-          html += `<tr class="${edge}">${n ? '' : `<td class="name" rowspan="${lines.length}">${name(units.length > 1 ? '' : unit)}</td>`}<td class="kind">${esc(label || '수준')}${units.length > 1 ? ` (${esc(unit)})` : ''}</td>${cells(values, periods)}</tr>`
+          html += `<tr class="${edge}">${n ? '' : `<td class="name" rowspan="${lines.length}">${name(units.filter(u => u !== '%p').join(', '))}</td>`}<td class="kind">${esc(KINDS[kind] ?? (label || '수준'))}${unit === '%p' ? ' (%p)' : ''}</td>${cells(values, periods)}</tr>`
         })
       }
       html += '</table>'
@@ -161,7 +162,7 @@ export function build(rows, book, now, only = '') {
   }
   html += `${only ? ' ' : ''}시트에 없는 기준은 한국은행 ECOS와 Eurostat에서 자동수집하며, 미국 수출·수입의 증가율은 금액에서 환산했습니다.`
   if ([...table.values()].some(t => t.indicator === dd.GAS)) {
-    html += ' EU 천연가스 비축률은 월말 값(이번 달은 최근 집계일 값, 전년동월대비는 1년 전 같은 날과의 차이)이며 출처는 GIE AGSI입니다.'
+    html += ' EU 천연가스 비축률은 월말 값(이번 달은 최근 집계일 값, 전동비는 1년 전 같은 날과의 차이)이며 출처는 GIE AGSI입니다.'
   }
   return html + '</div></body></html>'
 }
