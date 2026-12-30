@@ -4,6 +4,8 @@ import { esc } from './charts.js'
 
 // 로그인 등록 번호와 자료 창구 주소. 둘 다 공개되어도 되는 값이다.
 const CLIENT = '548057981126-jbhuk8o4ejd8km5c019hekt55q3f9jg1.apps.googleusercontent.com', API = 'https://script.google.com/macros/s/AKfycbyAEynBB8PotCRvB-7JBoEaitCHnqi5XaaVNYhzACJ_SDOUe2rj3xzCjHnp8W8dLA75/exec'
+/** 팀원 등록에 쓰는 구글 그룹. 가입이 승인되면 팀원 메뉴를 보고 DB(시트)에 입력할 수 있다. */
+export const APPLY = 'https://groups.google.com/g/econboard_register/about'
 const KEY = 'econboard-weekly', MEMBER = 'econboard-member'
 
 let token = '', member = false, note = '', changed = () => {}
@@ -67,7 +69,7 @@ function leave(why = '') {
 /** 로그인이 끝났거나 명단에 없으면 로그인 화면으로 돌려보내고 true. */
 export function refused(e) {
   if (e.message === 'login') leave('로그인 시간이 지났습니다. 다시 로그인해 주세요.')
-  else if (e.message === 'denied') leave(`${e.mail} 계정은 아직 등록되지 않았습니다. 화면 아래의 ‘팀원 등록 신청’으로 신청하고 승인받으면 볼 수 있습니다.`)
+  else if (e.message === 'denied') leave(`${e.mail} 계정은 아직 등록되지 않아 로그인할 수 없습니다. 아래에서 팀원 등록을 신청하고 승인받은 뒤 다시 로그인해 주세요.`)
   else return e.message === 'stale'
   return true
 }
@@ -111,8 +113,9 @@ const loadGoogle = () => google ??= new Promise((done, fail) => {
 })
 
 async function gate(el) {
-  el.innerHTML = '<div class="panel lock"><h1>팀원 로그인</h1><p>등록된 구글 계정으로 로그인하면 상단에 팀원 전용 메뉴가 나옵니다.</p>'
-    + `<div class="gsi"></div><p class="say" role="alert">${esc(note)}</p><small>이름과 메일 주소만 확인합니다.</small></div>`
+  el.innerHTML = '<div class="panel lock"><h1>팀원 로그인</h1>'
+    + `<div class="gsi"></div><p class="say" role="alert">${esc(note)}</p><small>이름과 메일 주소만 확인합니다.</small>`
+    + `<div class="join"><h2>로그인이 안 되나요?</h2><p>팀원 등록을 먼저 신청하고 관리자의 승인을 받아야 로그인할 수 있습니다.</p><a class="btn" href="${APPLY}" target="_blank" rel="noopener">팀원 등록 신청</a></div></div>`
   const box = el.querySelector('.gsi')
   try {
     await loadGoogle()

@@ -9,7 +9,7 @@
   .few {background: #fff3ea; border-left: 5px solid #ff7a2f; padding: 11px 16px; font-size: 15px; color: #14233b;}
   .marks {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr); gap: 12px;}
   .marks .panel {margin: 0;}
-  .lock {max-width: 460px; margin: 70px auto 160px; padding: 30px 32px;} .lock h1 {font-size: 27px; margin-bottom: 10px;} .lock p {font-size: 15px; margin-bottom: 18px;} .gsi {min-height: 44px;} .lock .say {color: #b3261e; margin: 12px 0;} .lock .say:empty {display: none;}
+  .lock {max-width: 460px; margin: 70px auto 160px; padding: 30px 32px;} .lock h1 {font-size: 27px; margin-bottom: 10px;} .lock p {font-size: 15px; margin-bottom: 18px;}
   h2 {font-size: 18px;} .panel > p {font-size: 14px; line-height: 1.5; color: #44536a; margin-top: 2px; word-break: keep-all;}
   .two {display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px;}
   .two span {display: block; font-size: 14px; font-weight: 700;} .two b {font-size: 34px; line-height: 1.2; letter-spacing: -.5px;} .two small {display: block; font-size: 13px;}

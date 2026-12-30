@@ -73,9 +73,6 @@
   .lock {max-width: 460px; margin: 70px auto 160px; padding: 30px 32px;}
   .lock h1 {font-size: 27px; margin-bottom: 10px;}
   .lock p {font-size: 15px; margin-bottom: 18px;}
-  .gsi {min-height: 44px;}
-  .lock .say {color: #b3261e; margin: 12px 0;}
-  .lock .say:empty {display: none;}
 }
 /* 상단 메뉴 줄의 팀원 로그인·로그아웃. 팀원 메뉴가 나오면(.team) 메뉴가 길어져 더 넓은 화면에서도 두 줄로 바꾼다. */
 .root .door {margin-left: auto; flex: none; min-width: 84px; background: #1d4580; color: #fff; border-radius: 4px; padding: 4px 12px 5px; font-size: 14px; font-weight: 700; line-height: 1.35; text-align: center; white-space: nowrap;}
@@ -107,3 +104,16 @@
   .root .weekly :is(aside, section) {grid-area: auto;}
   .root .weekly .stages {grid-auto-flow: row; grid-template-columns: 1fr 1fr;}
 }
+/* 팀원 로그인 화면. 신청 단추가 이 안에 있으므로 화면 아래의 신청 칸은 숨긴다. */
+.root .lock {
+  .gsi {min-height: 44px; margin-top: 16px;}
+  .say {color: #b3261e; margin: 12px 0; font-size: 15px; line-height: 1.55; word-break: keep-all;}
+  .say:empty {display: none;}
+  .join {margin-top: 22px; padding-top: 18px; border-top: 1px solid #dfe5ee;}
+  .join h2 {font-size: 16px;} .join p {font-size: 14.5px; line-height: 1.55; margin: 4px 0 12px; word-break: keep-all;}
+  .btn {display: inline-block; text-decoration: none; color: #14233b; font-size: 14px; font-weight: 700; padding: 8px 14px;}
+  .btn.main {color: #fff;}
+  .btn:hover {background: #d5deea;} .btn.main:hover {background: #0a3f86;}
+  .btn:focus-visible {outline: 3px solid #ff7a2f; outline-offset: 1px;}
+}
+.root:has(.gsi) footer section {display: none;}
