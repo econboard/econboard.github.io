@@ -77,7 +77,7 @@ export function refused(e) {
 /** 상단 메뉴 줄의 검색창 왼쪽에 두는 로그인·로그아웃 단추. 화면을 새로 그릴 때마다 app.js가 다시 놓는다. */
 const door = Object.assign(document.createElement('button'), { className: 'door' })
 export function corner(header) {
-  door.innerHTML = `<small>팀원 메뉴</small>${token ? '로그아웃' : '로그인'}`
+  door.innerHTML = `<small>팀원</small>${token ? '로그아웃' : '로그인'}`
   if (token) delete door.dataset.go
   else door.dataset.go = 'view=weekly'
   header.classList.toggle('team', member)
