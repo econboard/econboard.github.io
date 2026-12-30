@@ -32,7 +32,7 @@ const page = (now, only) => `
     tr.over td:not(.name) { border-bottom: 1px dashed #777; }
     tr.under td { border-top: 1px dashed #777; }
 
-    @media screen { body { margin: 22px 24px; } }
+    @media screen { body { margin: 0; padding: 22px 24px; } }
     </style></head><body>
 
     <!-- 인쇄용 고해상도 헤더 영역 -->

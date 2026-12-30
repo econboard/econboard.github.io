@@ -6,7 +6,7 @@ import { plan } from './excel.js'
 import * as team from './team.js'
 
 // 화면을 고칠 때마다 0.01씩 올리고, 고친 날짜(yy-mm-dd)를 함께 적습니다 (N.NN)
-export const VERSION = '3.47', UPDATED = '26-12-30'
+export const VERSION = '3.48', UPDATED = '26-12-30'
 
 /** 로고를 누르면 가는 곳. 초기 페이지를 따로 만들면 여기만 바꿉니다. */
 export const HOME = 'view=board'

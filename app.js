@@ -191,10 +191,28 @@ function body(state) {
     case 'theme': return views.theme(state, book)
     case 'country': return views.country(state, book)
     case 'forecast': return outlook ? forecasts.view(state, outlook, today) : warn('전망치 자료를 읽지 못했습니다. 잠시 뒤 새로 고쳐 주세요.')
-    case 'report': return views.reportMenu(state) + '<iframe class="report" title="인쇄용 리포트"></iframe>'
+    case 'report': return views.reportMenu(state) + '<iframe class="report" title="인쇄용 리포트" scrolling="no"></iframe>'
     case 'track': return '<div id="track"></div>'
     case 'weekly': return '<div id="weekly"></div>'
   }
+}
+
+/** 리포트를 내용 길이만큼 펼친다. 틀 안에 스크롤이 따로 생기지 않고 화면 전체의 스크롤 하나로 본다. */
+let tall = 0
+function unfold(frame, html) {
+  const fit = () => {
+    const body = frame.contentDocument?.body
+    if (!body) return
+    const { marginTop, marginBottom } = frame.contentWindow.getComputedStyle(body)
+    tall = Math.ceil(body.getBoundingClientRect().height + parseFloat(marginTop) + parseFloat(marginBottom))
+    frame.style.height = tall + 'px'
+  }
+  if (tall) frame.style.height = tall + 'px' // 자료를 다시 읽어 그릴 때 보던 자리가 튀지 않게 한다
+  frame.onload = () => {
+    fit()
+    new frame.contentWindow.ResizeObserver(fit).observe(frame.contentDocument.body)
+  }
+  frame.srcdoc = html
 }
 
 function render() {
@@ -204,13 +222,13 @@ function render() {
   root.innerHTML = views.top(state, book, `${date.slice(5)} ${time}`, store.isAdmin ? '관리자' : 'GitHub')
     + (store.isAdmin ? admin.strip(store.changed) : '')
     + (store.missingOther ? warn('전기비 자료를 읽지 못해 시트에 있는 값만 보여줍니다. 잠시 뒤 새로 고쳐 주세요.') : '')
-    + body(state) + (state.view === 'report' ? '' : views.footer()) // 리포트에는 QR이 이미 들어 있다
+    + body(state) + views.footer()
   root.append(tip)
   team.corner(root.querySelector('header'))
   if (state.view === 'track') track.mount(root.querySelector('#track'))
   if (state.view === 'weekly') weekly.mount(root.querySelector('#weekly'))
   tip.hidden = true
-  if (state.view === 'report') root.querySelector('.report').srcdoc = report.build(store.rows, book, `${date} ${time}`, state.b)
+  if (state.view === 'report') unfold(root.querySelector('.report'), report.build(store.rows, book, `${date} ${time}`, state.b))
   // 칸마다 고른 보기는 기간을 바꿔도 남기고, 상단에서 전체를 바꾸면 지운다
   const all = root.querySelector('[data-all].on')?.dataset.all
   if (all !== undefined && all !== shownAll) { shownAll = all; picked = {} }
