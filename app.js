@@ -5,6 +5,7 @@ import * as forecasts from './forecasts.js'
 import * as report from './report.js'
 import * as team from './team.js'
 import * as views from './views.js'
+import * as track from './track.js'
 import * as weekly from './weekly.js'
 import { workbook } from './excel.js'
 import { load } from './sheet.js'
@@ -191,6 +192,7 @@ function body(state) {
     case 'country': return views.country(state, book)
     case 'forecast': return outlook ? forecasts.view(state, outlook, today) : warn('전망치 자료를 읽지 못했습니다. 잠시 뒤 새로 고쳐 주세요.')
     case 'report': return '<iframe class="report" title="인쇄용 리포트"></iframe>'
+    case 'track': return '<div id="track"></div>'
     case 'weekly': return '<div id="weekly"></div>'
   }
 }
@@ -205,6 +207,7 @@ function render() {
     + body(state) + (state.view === 'report' ? '' : views.footer()) // 리포트에는 QR이 이미 들어 있다
   root.append(tip)
   team.corner(root.querySelector('header'))
+  if (state.view === 'track') track.mount(root.querySelector('#track'))
   if (state.view === 'weekly') weekly.mount(root.querySelector('#weekly'))
   tip.hidden = true
   if (state.view === 'report') root.querySelector('.report').srcdoc = report.build(store.rows, book, `${date} ${time}`)

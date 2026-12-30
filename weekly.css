@@ -84,7 +84,7 @@
 .root .door + .find {margin-left: 0; flex-basis: 260px;}
 @media (max-width: 1599px) {.root header {gap: 18px; .brand {margin-right: 6px;} nav {gap: 20px;}}}
 @media (max-width: 1270px) {.root .door {order: 2;} .root header {gap: 0 14px;}}
-@media (max-width: 1430px) {
+@media (max-width: 1580px) {
   .root header.team {flex-wrap: wrap; gap: 0 14px; padding: 8px 16px 0; .door, .find {order: 2;} nav {order: 3; width: 100%;} .menu {padding: 9px 0 8px;}}
 }
 @media (max-width: 1350px) {

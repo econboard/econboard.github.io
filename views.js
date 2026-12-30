@@ -6,13 +6,13 @@ import { plan } from './excel.js'
 import * as team from './team.js'
 
 // 화면을 고칠 때마다 0.01씩 올리고, 고친 날짜(yy-mm-dd)를 함께 적습니다 (N.NN)
-export const VERSION = '3.42', UPDATED = '26-12-30'
+export const VERSION = '3.43', UPDATED = '26-12-30'
 
 /** 로고를 누르면 가는 곳. 초기 페이지를 따로 만들면 여기만 바꿉니다. */
 export const HOME = 'view=board'
 const MENUS = { board: '상황판', week: '이번 주', theme: '주제별', country: '국가별', forecast: '전망치', report: '인쇄용 리포트' }
 /** 로그인이 확인된 팀원에게만 보이는 메뉴. 주소로 바로 들어오면 로그인 화면이 나온다. */
-const TEAM = { weekly: '주간경제동향' }
+const TEAM = { track: '시장 vs. AI', weekly: '주간경제동향' }
 const BASES = [['', '전체'], ['yoy', '전동비'], ['qoq', '전기비']]
 const PERIODS = [['1', '1년'], ['3', '3년'], ['5', '5년'], ['all', '전체']]
 const BOARD = ['GDP(분기)', '기준금리', 'CPI', '실업률', '수출', '소매판매', '산업생산']
@@ -41,7 +41,7 @@ const indicatorsOf = book => new Set([...book.values()].map(s => s.indicator))
 // cell 상황판에서 고른 칸, c 겹쳐 볼 나라, p 기간, b 차트에 보일 기준(비면 둘 다), f와 y는 전망치의 지표와 연도
 const DEFAULTS = { view: 'board', cell: '한국|CPI', theme: '물가·금리', ind: 'CPI', c: '', country: '한국', p: '3', b: '', week: '', f: '', y: '' }
 /** 메뉴마다 주소에 담는 값 */
-const FIELDS = { board: ['cell', 'p'], week: ['week'], theme: ['theme', 'ind', 'c', 'p', 'b'], country: ['country', 'p', 'b'], forecast: ['f', 'y'], report: [], weekly: [] }
+const FIELDS = { board: ['cell', 'p'], week: ['week'], theme: ['theme', 'ind', 'c', 'p', 'b'], country: ['country', 'p', 'b'], forecast: ['f', 'y'], report: [], track: [], weekly: [] }
 const has = (list, key) => list.some(([k]) => k === key)
 const years = state => state.p === 'all' ? null : Number(state.p)
 const picked = state => state.c.split(',').filter(Boolean)
