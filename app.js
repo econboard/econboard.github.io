@@ -191,7 +191,7 @@ function body(state) {
     case 'theme': return views.theme(state, book)
     case 'country': return views.country(state, book)
     case 'forecast': return outlook ? forecasts.view(state, outlook, today) : warn('전망치 자료를 읽지 못했습니다. 잠시 뒤 새로 고쳐 주세요.')
-    case 'report': return '<iframe class="report" title="인쇄용 리포트"></iframe>'
+    case 'report': return views.reportTabs(state) + '<iframe class="report" title="인쇄용 리포트"></iframe>'
     case 'track': return '<div id="track"></div>'
     case 'weekly': return '<div id="weekly"></div>'
   }
@@ -210,7 +210,7 @@ function render() {
   if (state.view === 'track') track.mount(root.querySelector('#track'))
   if (state.view === 'weekly') weekly.mount(root.querySelector('#weekly'))
   tip.hidden = true
-  if (state.view === 'report') root.querySelector('.report').srcdoc = report.build(store.rows, book, `${date} ${time}`)
+  if (state.view === 'report') root.querySelector('.report').srcdoc = report.build(store.rows, book, `${date} ${time}`, state.b)
   // 칸마다 고른 보기는 기간을 바꿔도 남기고, 상단에서 전체를 바꾸면 지운다
   const all = root.querySelector('[data-all].on')?.dataset.all
   if (all !== undefined && all !== shownAll) { shownAll = all; picked = {} }

@@ -6,7 +6,7 @@ import { plan } from './excel.js'
 import * as team from './team.js'
 
 // 화면을 고칠 때마다 0.01씩 올리고, 고친 날짜(yy-mm-dd)를 함께 적습니다 (N.NN)
-export const VERSION = '3.45', UPDATED = '26-12-30'
+export const VERSION = '3.46', UPDATED = '26-12-30'
 
 /** 로고를 누르면 가는 곳. 초기 페이지를 따로 만들면 여기만 바꿉니다. */
 export const HOME = 'view=board'
@@ -41,7 +41,7 @@ const indicatorsOf = book => new Set([...book.values()].map(s => s.indicator))
 // cell 상황판에서 고른 칸, c 겹쳐 볼 나라, p 기간, b 차트에 보일 기준(비면 둘 다), f와 y는 전망치의 지표와 연도
 const DEFAULTS = { view: 'board', cell: '한국|CPI', theme: '물가·금리', ind: 'CPI', c: '', country: '한국', p: '3', b: '', week: '', f: '', y: '' }
 /** 메뉴마다 주소에 담는 값 */
-const FIELDS = { board: ['cell', 'p'], week: ['week'], theme: ['theme', 'ind', 'c', 'p', 'b'], country: ['country', 'p', 'b'], forecast: ['f', 'y'], report: [], track: [], weekly: [] }
+const FIELDS = { board: ['cell', 'p'], week: ['week'], theme: ['theme', 'ind', 'c', 'p', 'b'], country: ['country', 'p', 'b'], forecast: ['f', 'y'], report: ['b'], track: [], weekly: [] }
 const has = (list, key) => list.some(([k]) => k === key)
 const years = state => state.p === 'all' ? null : Number(state.p)
 const picked = state => state.c.split(',').filter(Boolean)
@@ -84,6 +84,9 @@ export function top(state, book, readAt, badge = '') {
     + `<div class="find"><input id="find" list="find-list" placeholder="지표 찾기 (예: 한국 CPI)" aria-label="지표 찾기" autocomplete="off">`
     + `<datalist id="find-list">${options}</datalist><small>DB에서 자료를 읽은 시각 ${readAt}</small></div></header>`
 }
+
+/** 인쇄용 리포트 위의 탭. 고른 기준대로 화면과 인쇄가 함께 바뀐다. */
+export const reportTabs = state => `<div class="bar"><nav>${[['', '전동비·전기비 함께'], ['yoy', '전동비만'], ['qoq', '전기비만']].map(([k, t]) => go(state, t, { b: k }, { on: state.b === k, cls: 'tab' })).join('')}</nav></div>`
 
 export const footer = () =>
   `<footer><p><span><b class="onepage">Econ Board</b> (former One Page Economic Report) - IBK ERI (<button class="version" data-do="admin">ver.${VERSION}</button>, '${UPDATED}).<br>Made by <u>curious@ibk.co.kr</u> with ChatGPT / Version up with Gemini, Claude</span></p>`
