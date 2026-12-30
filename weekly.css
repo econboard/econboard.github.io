@@ -77,19 +77,18 @@
   .lock .say {color: #b3261e; margin: 12px 0;}
   .lock .say:empty {display: none;}
 }
-/* 상단 메뉴 줄의 로그아웃. 로그인한 동안에는 메뉴 줄의 간격을 조금 줄여 자리를 낸다. */
-.root .signout {margin-left: auto; flex: none; background: #1d4580; color: #fff; border-radius: 4px; padding: 4px 12px 5px; font-size: 14px; font-weight: 700; line-height: 1.35; text-align: center; white-space: nowrap;}
-.root .signout[hidden] {display: none;}
-.root .signout:hover {background: #2c5a9e;}
-.root .signout small {display: block; color: #c3d1e7;}
-.root .signout:not([hidden]) + .find {margin-left: 0; flex-basis: 260px;}
-.root header:has(.signout:not([hidden])) {gap: 18px; .brand {margin-right: 6px;} nav {gap: 20px;}}
+/* 상단 메뉴 줄의 팀원 로그인·로그아웃. 팀원 메뉴가 나오면(.team) 메뉴가 길어져 더 넓은 화면에서도 두 줄로 바꾼다. */
+.root .door {margin-left: auto; flex: none; min-width: 84px; background: #1d4580; color: #fff; border-radius: 4px; padding: 4px 12px 5px; font-size: 14px; font-weight: 700; line-height: 1.35; text-align: center; white-space: nowrap;}
+.root .door:hover {background: #2c5a9e;}
+.root .door small {display: block; color: #c3d1e7;}
+.root .door + .find {margin-left: 0; flex-basis: 260px;}
+@media (max-width: 1599px) {.root header {gap: 18px; .brand {margin-right: 6px;} nav {gap: 20px;}}}
+@media (max-width: 1270px) {.root .door {order: 2;} .root header {gap: 0 14px;}}
 @media (max-width: 1430px) {
-  .root header:has(.signout:not([hidden])) {padding: 0 16px; gap: 14px; nav {gap: 15px;}}
+  .root header.team {flex-wrap: wrap; gap: 0 14px; padding: 8px 16px 0; .door, .find {order: 2;} nav {order: 3; width: 100%;} .menu {padding: 9px 0 8px;}}
 }
 @media (max-width: 1350px) {
   .root .weekly main {grid-template-columns: 220px minmax(0, 1fr) 310px;}
-  .root header:has(.signout:not([hidden])) {flex-wrap: wrap; gap: 0 14px; padding-top: 8px; .signout, .find {order: 2;} nav {order: 3; width: 100%;} .menu {padding: 9px 0 8px;}}
 }
 /* 태블릿: 오른쪽 칸을 지면 아래로 보내지 않고 호 목록 아래에 둔다 */
 @media (max-width: 1180px) {

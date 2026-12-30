@@ -3,14 +3,16 @@ import * as dd from './data.js'
 import * as charts from './charts.js'
 import { esc, signed } from './charts.js'
 import { plan } from './excel.js'
-import * as weekly from './weekly.js'
+import * as team from './team.js'
 
 // 화면을 고칠 때마다 0.01씩 올리고, 고친 날짜(yy-mm-dd)를 함께 적습니다 (N.NN)
-export const VERSION = '3.41', UPDATED = '26-12-29'
+export const VERSION = '3.42', UPDATED = '26-12-30'
 
 /** 로고를 누르면 가는 곳. 초기 페이지를 따로 만들면 여기만 바꿉니다. */
 export const HOME = 'view=board'
-const MENUS = { board: '상황판', week: '이번 주', theme: '주제별', country: '국가별', forecast: '전망치', report: '인쇄용 리포트', ...(weekly.ready() && { weekly: '주간경제동향' }) }
+const MENUS = { board: '상황판', week: '이번 주', theme: '주제별', country: '국가별', forecast: '전망치', report: '인쇄용 리포트' }
+/** 로그인이 확인된 팀원에게만 보이는 메뉴. 주소로 바로 들어오면 로그인 화면이 나온다. */
+const TEAM = { weekly: '주간경제동향' }
 const BASES = [['', '전체'], ['yoy', '전동비'], ['qoq', '전기비']]
 const PERIODS = [['1', '1년'], ['3', '3년'], ['5', '5년'], ['all', '전체']]
 const BOARD = ['GDP(분기)', '기준금리', 'CPI', '실업률', '수출', '소매판매', '산업생산']
@@ -49,7 +51,7 @@ export function readState(params, book) {
   const s = { ...DEFAULTS }
   for (const k in DEFAULTS) if (params[k]) s[k] = params[k]
   const inds = indicatorsOf(book), countries = countriesOf(book)
-  if (!Object.hasOwn(MENUS, s.view)) s.view = 'board'
+  if (!Object.hasOwn({ ...MENUS, ...TEAM }, s.view)) s.view = 'board'
   if (!has(PERIODS, s.p)) s.p = '3'
   if (!has(BASES, s.b)) s.b = ''
   if (!book.has(s.cell)) s.cell = book.has('한국|CPI') ? '한국|CPI' : book.keys().next().value
@@ -75,7 +77,7 @@ const ordered = book => countriesOf(book).flatMap(c =>
 
 /** readAt은 '12-24 13:05'처럼 적은 시각. */
 export function top(state, book, readAt, badge = '') {
-  const menus = Object.entries(MENUS).map(([k, m]) => go(state, m, { view: k }, { on: state.view === k, cls: 'menu' })).join('')
+  const menus = Object.entries({ ...MENUS, ...(team.isMember() && TEAM) }).map(([k, m]) => go(state, m, { view: k }, { on: state.view === k, cls: 'menu' })).join('')
   const options = ordered(book).map(s => `<option value="${esc(s.country)} ${esc(s.indicator)}">`).join('')
   return `<header><button class="brand" data-go="${HOME}" title="상황판으로"><span class="logo"><img src="app_icon.png" alt=""></span>`
     + `<b>Econ Board${badge && `<span class="badge">${badge}</span>`}</b></button><nav>${menus}</nav>`

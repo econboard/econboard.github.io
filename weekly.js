@@ -1,12 +1,8 @@
 // 주간경제동향 메뉴(팀원 전용). 이 저장소에는 보고서를 두지 않는다.
-// 구글 로그인으로 받은 증명을 Apps Script에 보내면, EB 그룹 회원이나 허용 명단에 있는 사람에게만 비공개 드라이브의 PDF를 내준다.
+// 로그인을 확인받은 사람에게만 자료 창구(Apps Script)가 비공개 드라이브의 PDF를 내준다.
 import { esc } from './charts.js'
+import { ask, page, refused } from './team.js'
 
-// 로그인 등록 번호와 자료 창구 주소. 둘 다 공개되어도 되는 값이고, 비어 있으면 메뉴가 나오지 않는다.
-const CLIENT = '548057981126-jbhuk8o4ejd8km5c019hekt55q3f9jg1.apps.googleusercontent.com', API = 'https://script.google.com/macros/s/AKfycbyAEynBB8PotCRvB-7JBoEaitCHnqi5XaaVNYhzACJ_SDOUe2rj3xzCjHnp8W8dLA75/exec'
-export const ready = () => Boolean(CLIENT && API)
-
-const KEY = 'econboard-weekly'
 const STAGES = [['d', '초안'], ['r1', '1차 수정'], ['r2', '2차 수정'], ['r3', '3차 수정'], ['f', '최종본']]
 // 평일에 걸리는 휴일. 해마다 더하고, 임시공휴일이 생기면 여기에도 넣는다. 없는 해는 휴일 없이 셈하고 화면에 그렇게 적는다.
 const OFF = new Set(('2026-12-25 2027-01-01 2027-02-08 2027-02-09 2027-03-01 2027-05-03 2027-05-05 2027-05-13 2027-07-19 '
@@ -23,87 +19,17 @@ export function plan(key) {
 const stageName = k => STAGES.find(([s]) => s === k)[1]
 
 const el = Object.assign(document.createElement('div'), { className: 'weekly' })
-const S = { token: '', issues: null, key: '', stage: 'f', q: '', wide: false, compare: false, note: '', asks: null, sent: '', tab: 'main' }
-/** 상단 메뉴 줄의 검색창 왼쪽에 두는 로그아웃 단추. 어느 메뉴에서나 로그인한 동안만 보인다. */
-const exit = Object.assign(document.createElement('button'), { className: 'signout', title: '주간경제동향 메뉴의 구글 로그인을 끝냅니다', innerHTML: '<small>주간경제동향</small>로그아웃' })
+const S = { issues: null, key: '', stage: 'f', q: '', wide: false, compare: false, asks: null, sent: '', tab: 'main' }
 const papers = new Map() // 파일 번호 → 받은 PDF
 const drafts = new Map() // 호 → 보내기 전의 수정 요청. 로그인이 끊겨도 남겨 둔다
 let turn = 0
-try { S.token = sessionStorage.getItem(KEY) ?? '' } catch { /* 저장할 수 없는 브라우저에서는 새로 고칠 때 다시 로그인한다 */ }
 
-/** 화면을 새로 그릴 때마다 app.js가 불러 상단에 단추를 다시 놓는다. */
-export function corner(header) {
-  exit.hidden = !S.token
-  header.querySelector('.find').before(exit)
-}
-exit.onclick = () => { window.google?.accounts.id.disableAutoSelect(); drafts.clear(); leave() }
-
-/** 상단에서 메뉴를 고르면 app.js가 부른다. 자료를 다시 읽어 화면을 새로 그려도 보던 곳이 그대로 남는다. */
-export function mount(place) {
-  place.append(el)
-  if (!el.firstChild) S.token ? open() : gate()
-}
-
-// --- 자료 창구 ---
-async function ask(act, more = {}) {
-  const token = S.token
-  const answer = await fetch(API, { method: 'POST', body: JSON.stringify({ ...more, token, act }), signal: AbortSignal.timeout(60000) }).then(r => r.json())
-  if (token !== S.token) throw new Error('stale') // 기다리는 사이 로그아웃함
-  if (answer.error) throw Object.assign(new Error(answer.error), { mail: answer.mail })
-  return answer
-}
-
-function leave(note = '') {
+export const mount = page(el, open, byHand => {
   turn++
-  Object.assign(S, { token: '', issues: null, asks: null, q: '', note, sent: '', tab: 'main' })
-  exit.hidden = true
+  Object.assign(S, { issues: null, asks: null, q: '', sent: '', tab: 'main' })
   papers.clear()
-  try { sessionStorage.removeItem(KEY) } catch { /* 저장된 것이 없다 */ }
-  if (el.isConnected) gate()
-  else el.replaceChildren() // 다른 메뉴에서 로그아웃하면 다음에 들어올 때 로그인 화면을 그린다
-}
-
-/** 로그인이 끝났거나 명단에 없으면 로그인 화면으로 돌려보내고 true. */
-function refused(e) {
-  if (e.message === 'login') leave('로그인 시간이 지났습니다. 다시 로그인해 주세요.')
-  else if (e.message === 'denied') leave(`${e.mail} 계정은 아직 등록되지 않았습니다. 화면 아래의 ‘팀원 등록 신청’으로 신청하고 승인받으면 볼 수 있습니다.`)
-  else return e.message === 'stale'
-  return true
-}
-
-// --- 로그인 ---
-let google
-const loadGoogle = () => google ??= new Promise((done, fail) => {
-  const s = document.createElement('script')
-  s.src = 'https://accounts.google.com/gsi/client'
-  s.onload = () => {
-    window.google.accounts.id.initialize({
-      client_id: CLIENT,
-      callback: ({ credential }) => {
-        S.token = credential
-        S.note = ''
-        exit.hidden = false
-        try { sessionStorage.setItem(KEY, credential) } catch { /* 이 창에서만 쓴다 */ }
-        open()
-      },
-    })
-    done()
-  }
-  s.onerror = () => { google = null; s.remove(); fail(new Error('gsi')) }
-  document.head.append(s)
+  if (byHand) drafts.clear()
 })
-
-async function gate() {
-  el.innerHTML = '<div class="panel lock"><h1>주간경제동향</h1><p>팀원만 볼 수 있는 메뉴입니다. 등록된 구글 계정으로 로그인해 주세요.</p>'
-    + `<div class="gsi"></div><p class="say" role="alert">${esc(S.note)}</p><small>이름과 메일 주소만 확인합니다.</small></div>`
-  const box = el.querySelector('.gsi')
-  try {
-    await loadGoogle()
-    if (box.isConnected || !el.isConnected) window.google.accounts.id.renderButton(box, { theme: 'filled_blue', size: 'large', text: 'signin_with', locale: 'ko', width: 260 })
-  } catch {
-    el.querySelector('.say').textContent = '구글 로그인을 불러오지 못했습니다. 이 PC에서 accounts.google.com이 막혀 있는지 확인해 주세요.'
-  }
-}
 
 // --- 호 목록 ---
 const plain = name => name.normalize('NFC').replace(/\.pdf$/i, '').replace(/\(\d+\)/g, '').replace(/^\s*\[[^\]]*\]/, '').replace(/2026년/, '').replace(/[\s_]+/g, '')

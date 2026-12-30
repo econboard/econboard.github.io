@@ -3,6 +3,7 @@ import * as admin from './admin.js'
 import * as dd from './data.js'
 import * as forecasts from './forecasts.js'
 import * as report from './report.js'
+import * as team from './team.js'
 import * as views from './views.js'
 import * as weekly from './weekly.js'
 import { workbook } from './excel.js'
@@ -203,7 +204,7 @@ function render() {
     + (store.missingOther ? warn('전기비 자료를 읽지 못해 시트에 있는 값만 보여줍니다. 잠시 뒤 새로 고쳐 주세요.') : '')
     + body(state) + (state.view === 'report' ? '' : views.footer()) // 리포트에는 QR이 이미 들어 있다
   root.append(tip)
-  if (weekly.ready()) weekly.corner(root.querySelector('header'))
+  team.corner(root.querySelector('header'))
   if (state.view === 'weekly') weekly.mount(root.querySelector('#weekly'))
   tip.hidden = true
   if (state.view === 'report') root.querySelector('.report').srcdoc = report.build(store.rows, book, `${date} ${time}`)
@@ -275,6 +276,7 @@ root.onclick = e => {
   }
 }
 addEventListener('popstate', () => store && render())
+team.onChange(() => store && render())
 
 // --- 자료 읽기 ---
 const STALE = 60e3 // 다른 창에 다녀왔을 때 읽은 지 1분이 넘었으면 다시 읽는다
