@@ -46,7 +46,7 @@ const page = (now, only) => `
         </div>
         <div style="text-align: center; min-width: 80px;">
             <img src="QR_ibk_eri_bot.png" style="height: 70px; width: 70px; display: block; margin: 0 auto; border: 1px solid #ccc; padding: 2px; background: #fff;" />
-            <span style="font-size: 7.5pt; color: #000; display: block; margin-top: 3px; font-weight: bold;">모바일 봇</span>
+            <span style="font-size: 7.5pt; color: #000; display: block; margin-top: 3px; font-weight: bold; white-space: nowrap;">텔레그램 알림 구독 QR</span>
         </div>
     </div>
     `
