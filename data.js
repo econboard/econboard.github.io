@@ -3,8 +3,11 @@ export const COUNTRY_ORDER = ['한국', '미국', '중국', '일본', '유로존
 // 정해진 표시 순서. 화면과 리포트가 모두 따른다. 여기에 없는 지표는 맨 뒤에 온다.
 export const INDICATOR_ORDER = [
   'GDP(연간)', 'GDP(분기)', '기준금리', 'PCE', 'CPI', 'PPI', '실업률', '무역수지', '수출', '수입',
-  '소매판매', '산업생산', '건설투자', '설비투자', '부동산투자', '실질임금', 'EU 천연가스 비축률', '단칸',
+  '소매판매', '산업생산', '건설투자', '설비투자', '부동산투자', '실질임금', '정부부채 비율', '재정수지 비율', 'EU 천연가스 비축률', '단칸',
 ]
+// 재정 지표는 유로존과 그 주요국만 있다. 주요국은 재정에만 나오므로 국가 목록에는 넣지 않는다.
+export const DEBT = '정부부채 비율', BALANCE = '재정수지 비율', FISCAL = [DEBT, BALANCE]
+export const EURO_MEMBERS = ['독일', '프랑스', '이탈리아', '스페인']
 export const GAS = 'EU 천연가스 비축률'
 const GAS_YOY = `${GAS} 전년동월대비` // 따로 보이지 않고 비축률에 붙인다
 export const YOY = '전동비', QOQ = '전기비', ANNUALIZED = '전기비연율'
@@ -13,6 +16,7 @@ export const YOY = '전동비', QOQ = '전기비', ANNUALIZED = '전기비연율
 export const COUNTRY_COLORS = {
   한국: '#222222', 미국: '#257de0', 중국: '#f47230', 일본: '#00b894', 유로존: '#f2a600',
   베트남: '#ee7fac', 인도: '#008a17', 인도네시아: '#6a4ce2', 폴란드: '#ec4647',
+  독일: '#222222', 프랑스: '#257de0', 이탈리아: '#00b894', 스페인: '#ec4647', // 유로존 색과 함께 놓고 구분 검사를 통과
 }
 
 // --- 날짜 ---
@@ -81,7 +85,7 @@ function common(values) {
 
 /** 증감률의 종류. 당월, 계절조정, '-'처럼 증감률이 아니면 ''. */
 export const growthKind = basis => [YOY, QOQ, ANNUALIZED].includes(basis) ? basis : ''
-export const stepMonths = indicator => ({ 'GDP(연간)': 12, 'GDP(분기)': 3 })[indicator] ?? 1
+export const stepMonths = indicator => ({ 'GDP(연간)': 12, 'GDP(분기)': 3, [DEBT]: 3, [BALANCE]: 3 })[indicator] ?? 1
 
 /** 분기는 끝 달, 연간은 12월로 맞춘다. 같은 분기를 다른 달로 적은 행이 섞여도 한 시점에 놓인다. */
 function periodEnd(n, months) {

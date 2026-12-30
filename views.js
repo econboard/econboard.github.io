@@ -6,7 +6,7 @@ import { plan } from './excel.js'
 import * as team from './team.js'
 
 // 화면을 고칠 때마다 0.01씩 올리고, 고친 날짜(yy-mm-dd)를 함께 적습니다 (N.NN)
-export const VERSION = '3.50', UPDATED = '26-12-30'
+export const VERSION = '3.51', UPDATED = '26-12-30'
 
 /** 로고를 누르면 가는 곳. 초기 페이지를 따로 만들면 여기만 바꿉니다. */
 export const HOME = 'view=board'
@@ -21,11 +21,13 @@ const THEMES = {
   성장: ['GDP(연간)', 'GDP(분기)', '소매판매', '산업생산', '건설투자', '설비투자', '부동산투자'],
   고용: ['실업률', '실질임금'],
   무역: ['무역수지', '수출', '수입'],
+  재정: dd.FISCAL,
 }
-const NAMES = { CPI: '소비자물가', PPI: '생산자물가', PCE: 'PCE 물가', 'GDP(분기)': '성장률(분기)', 'GDP(연간)': '성장률(연간)' }
+const NAMES = { CPI: '소비자물가', PPI: '생산자물가', PCE: 'PCE 물가', 'GDP(분기)': '성장률(분기)', 'GDP(연간)': '성장률(연간)', [dd.DEBT]: '정부부채(GDP 대비)', [dd.BALANCE]: '재정수지(GDP 대비)' }
 const HEADLINES = {
   CPI: '소비자물가 상승률', PPI: '생산자물가 상승률', PCE: 'PCE 물가 상승률',
   'GDP(분기)': '분기 성장률', 'GDP(연간)': '연간 성장률', 기준금리: '기준금리', 실업률: '실업률', 무역수지: '무역수지',
+  [dd.DEBT]: 'GDP 대비 정부부채', [dd.BALANCE]: 'GDP 대비 재정수지',
 }
 const FIRST = { '물가·금리': 'CPI', 성장: 'GDP(분기)', 무역: '수출' } // 주제를 눌렀을 때 먼저 보일 지표
 const LATE = '회색 막대는 최종 데이터가 타 국가 대비 3개월 이상 늦은 것을 의미.<br>국가명 하단에 해당 기준 시점 표기.'
@@ -34,7 +36,10 @@ const WEEKDAYS = '월화수목금토일'
 const name = indicator => NAMES[indicator] ?? indicator
 /** '한국 소비자물가'. 이름에 이미 EU가 든 비축률에는 나라를 붙이지 않는다. */
 const fullName = s => s.indicator === dd.GAS ? name(s.indicator) : `${s.country} ${name(s.indicator)}`
-const countriesOf = book => dd.inOrder([...book.values()].map(s => s.country), dd.COUNTRY_ORDER)
+const ALL_COUNTRIES = [...dd.COUNTRY_ORDER, ...dd.EURO_MEMBERS]
+const everyCountry = book => dd.inOrder([...book.values()].map(s => s.country), ALL_COUNTRIES)
+/** 국가 목록. 재정 지표만 있는 유로존 주요국은 뺀다. */
+const countriesOf = book => everyCountry(book).filter(c => !dd.EURO_MEMBERS.includes(c))
 const indicatorsOf = book => new Set([...book.values()].map(s => s.indicator))
 
 // --- 화면 상태 ---
@@ -55,11 +60,11 @@ export function readState(params, book) {
   if (!has(PERIODS, s.p)) s.p = '3'
   if (!has(BASES, s.b)) s.b = ''
   if (!book.has(s.cell)) s.cell = book.has('한국|CPI') ? '한국|CPI' : book.keys().next().value
-  if (!Object.hasOwn(THEMES, s.theme)) s.theme = '물가·금리'
+  if (!THEMES[s.theme]?.some(i => inds.has(i))) s.theme = '물가·금리'
   const options = [FIRST[s.theme], ...THEMES[s.theme]].filter(i => inds.has(i))
   if (!options.includes(s.ind) && options.length) s.ind = options[0]
   if (!countries.includes(s.country)) s.country = countries[0]
-  s.c = dd.inOrder(picked(s), dd.COUNTRY_ORDER).filter(c => book.has(`${c}|${s.ind}`)).slice(0, 5).join(',')
+  s.c = dd.inOrder(picked(s), ALL_COUNTRIES).filter(c => book.has(`${c}|${s.ind}`)).slice(0, 5).join(',')
   return s
 }
 
@@ -72,7 +77,7 @@ export function query(state, changes = {}) {
 export const go = (state, label, changes, { on = false, cls = 'chip', all } = {}) =>
   `<button ${all === undefined ? '' : `data-all="${all}" `}class="${cls}${on ? ' on' : ''}" data-go="${esc(query(state, changes))}"${on ? ' aria-current=true' : ''}>${label}</button>`
 
-const ordered = book => countriesOf(book).flatMap(c =>
+const ordered = book => everyCountry(book).flatMap(c =>
   dd.inOrder([...book.values()].filter(s => s.country === c).map(s => s.indicator), dd.INDICATOR_ORDER).map(i => book.get(`${c}|${i}`)))
 
 /** readAt은 '12-24 13:05'처럼 적은 시각. */
@@ -171,7 +176,8 @@ function sourceNote(items) {
   const converted = items.some(s => s.converted) ? ' 미국 수출·수입은 금액을 증가율로 환산.' : ''
   let gas = items.some(s => s.indicator === dd.GAS) ? ' 비축률은 유로존이 아닌 EU 전체의 월말 값.' : ''
   if (items.some(dd.monthOpen)) gas = gas.slice(0, -1) + '이며 이번 달은 최근 집계일 값(전년동월대비는 1년 전 같은 날과의 차이).'
-  return `출처: ${names.join(', ') || '표기 없음'}. 최신 값의 기준시점 ${when}.${converted}${gas}`
+  const inds = items.map(s => s.indicator), debt = inds.includes(dd.DEBT) ? ' 정부부채는 일반정부 총부채.' : '', balance = inds.includes(dd.BALANCE) ? ' 재정수지는 계절조정한 분기 값으로, 마이너스가 적자.' : ''
+  return `출처: ${names.join(', ') || '표기 없음'}. 최신 값의 기준시점 ${when}.${converted}${gas}${debt}${balance}`
 }
 
 /** [머리글, 줄들]. 줄은 [기준시점, 나라별 (전동비, 전기비)...]이고 최신 순. */
@@ -198,7 +204,7 @@ function rowsOf(items, span) {
 // --- 전기비와 직전 대비 ---
 /** 금리, 실업률, 가스 비축률이 직전 값에서 몇 %p 움직였는지. 다른 지표는 ''. */
 function change(indicator, now, before) {
-  if (!['기준금리', '실업률', dd.GAS].includes(indicator) || before == null) return ''
+  if (!['기준금리', '실업률', dd.GAS, ...dd.FISCAL].includes(indicator) || before == null) return ''
   const d = dd.round(now - before, 2)
   return d ? `<s>직전 대비 </s><b>${d > 0 ? '+' : '−'}${Math.abs(d)}%p</b>` : '직전과 같음'
 }
@@ -261,9 +267,9 @@ function detail(state, book) {
   const facts = [s.last.시점, s.prev && `직전 ${signed(s.indicator, s.prev.값)} (${s.prev.시점})`,
     ago && !dd.monthOpen(s) && `1년 전 ${signed(s.indicator, ago.값)}`].filter(Boolean) // 월중 값을 1년 전 월말 값과 견주지 않는다
   const peers = s.annualizedOrQoq ? [] : [...book.values()].filter(o => o.indicator === s.indicator && o !== s
-    && dd.COUNTRY_ORDER.slice(0, 5).includes(o.country) && o.basis === s.basis && o.unit === s.unit)
+    && (dd.FISCAL.includes(s.indicator) || dd.COUNTRY_ORDER.slice(0, 5).includes(o.country)) && o.basis === s.basis && o.unit === s.unit)
   const note = sourceNote([s]), [head, rows] = rowsOf([s], years(state)), title = `${s.country} ${s.indicator}`
-  const gray = peers.length ? `회색 선은 ${dd.inOrder(peers.map(o => o.country), dd.COUNTRY_ORDER).join(', ')}. ` : ''
+  const gray = peers.length ? `회색 선은 ${dd.inOrder(peers.map(o => o.country), ALL_COUNTRIES).join(', ')}. ` : ''
   return `<section class="panel detail take"><div class="title"><h2>${esc(fullName(s))}</h2>`
     + `<button class="star" data-star="${esc(s.key)}" aria-label="자주 보는 지표에 담기">담기</button></div>`
     + `<div class="big"><div><span>${esc(s.basis || '최신 값')}</span><b>${signed(s.indicator, s.last.값)}</b><small>${esc(s.unit)}</small></div>`
@@ -346,9 +352,10 @@ function headline(indicator, items) {
   if (items.length === 1) {
     return [`${indicator === dd.GAS ? label : `${items[0].country} ${label}`}, 직전 값${up.length ? '보다 오름' : down.length ? '보다 내림' : '과 같음'}`, '가장 최근 값을 직전 값과 비교했습니다.']
   }
-  const [ups, downs, only] = indicator === '무역수지' ? ['늘고', '줄어', '늘어'] : ['오르고', '내려', '올라']
-  const title = up.length && down.length ? `${label}, ${up.length}개국 ${ups} ${down.length}개국 ${downs}`
-    : up.length ? `${label}, ${up.length}개국 ${only}` : down.length ? `${label}, ${down.length}개국 ${downs}` : `${label}, 직전 값과 모두 같음`
+  const [ups, downs, only] = indicator === '무역수지' ? ['늘고', '줄어', '늘어'] : indicator === dd.BALANCE ? ['나아지고', '나빠져', '나아져'] : ['오르고', '내려', '올라']
+  const n = dd.FISCAL.includes(indicator) ? '곳' : '개국' // 유로존과 그 회원국을 함께 세므로 '개국'이라 하지 않는다
+  const title = up.length && down.length ? `${label}, ${up.length}${n} ${ups} ${down.length}${n} ${downs}`
+    : up.length ? `${label}, ${up.length}${n} ${only}` : down.length ? `${label}, ${down.length}${n} ${downs}` : `${label}, 직전 값과 모두 같음`
   const parts = [['오른 곳', up], ['내린 곳', down], ['같은 곳', same]].filter(([, c]) => c.length).map(([t, c]) => `${t}: ${c.join(', ')}.`)
   if (other.length && other.length < items.length) parts.push(`전동비가 없는 ${other.join(', ')}은(는) 세지 않았습니다.`)
   return [title, '나라마다 가장 최근 값을 직전 값과 비교했습니다. ' + parts.join(' ')]
@@ -357,8 +364,8 @@ function headline(indicator, items) {
 export function theme(state, book) {
   const inds = indicatorsOf(book)
   if (!inds.has(state.ind)) return `<main><section class="panel"><p>시트에 ${esc(state.theme)} 지표가 없습니다.</p></section></main>`
-  const items = countriesOf(book).map(c => book.get(`${c}|${state.ind}`)).filter(Boolean), chosenNames = picked(state)
-  const tabs = Object.entries(THEMES).map(([t, v]) =>
+  const items = everyCountry(book).map(c => book.get(`${c}|${state.ind}`)).filter(Boolean), chosenNames = picked(state)
+  const tabs = Object.entries(THEMES).filter(([, v]) => v.some(i => inds.has(i))).map(([t, v]) =>
     go(state, t, { theme: t, ind: [FIRST[t], ...v].find(i => inds.has(i)) ?? v[0], c: '' }, { on: state.theme === t, cls: 'tab' })).join('')
   const chips = THEMES[state.theme].filter(i => inds.has(i)).map(i => go(state, name(i), { ind: i, c: '' }, { on: state.ind === i })).join('')
   const picks = items.map(({ country }) => {
@@ -455,7 +462,8 @@ function ranking(state, items, book) {
     + `<th colspan="2" class="qoq">${plain ? '변화' : '전기비'}</th></tr>`
   const old = anyLate ? (dd.stepMonths(state.ind) === 1 ? LATE : LATE.replace('3개월', '두 시점')) + '<br>' : ''
   const foot = items.some(s => s.qoqBasis === dd.ANNUALIZED) ? '미국 전기비연율은 전기비를 1년치로 늘린 값이라 막대로 견주지 않습니다.'
-    : state.ind === '실업률' ? '실업률 기준은 나라마다 다릅니다(한국·미국은 계절조정).' : ''
+    : state.ind === '실업률' ? '실업률 기준은 나라마다 다릅니다(한국·미국은 계절조정).'
+    : state.ind === dd.DEBT ? 'EU 재정준칙의 기준은 60% 이하입니다.' : state.ind === dd.BALANCE ? 'EU 재정준칙의 기준은 연간 적자 3% 이내입니다. 분기 값은 참고로만 견주세요.' : ''
   return `<section class="panel"><h2>최신 값 순위</h2><table class="rank">${head}${rows}</table><p class="foot">${old}${foot}</p></section>`
 }
 
@@ -474,6 +482,6 @@ export function country(state, book) {
   const cards = items.map(s => card(state, s, name(s.indicator), s.unit, [380, 128, 66], sourceNote([s]))).join('')
   const [head, rows] = rowsOf(items, years(state))
   return pickRow('국가', picks, bases(state) + periods(state))
-    + `<main class="country"><section class="panel take"><div class="title"><h1>${esc(state.country)}</h1><p>선은 전동비(금리·실업률·무역수지·비축률은 원래 값), 막대는 전기비입니다. 지표 이름을 누르면 크게 봅니다.</p></div>`
+    + `<main class="country"><section class="panel take"><div class="title"><h1>${esc(state.country)}</h1><p>선은 전동비(금리·실업률·무역수지·재정·비축률은 원래 값), 막대는 전기비입니다. 지표 이름을 누르면 크게 봅니다.</p></div>`
     + `<div class="cards wide">${cards}</div><p class="foot">${esc(note)}</p>${tools(`${state.country} 주요 지표`, head, rows, note, { chart: false, drawn: plan(items, years(state)) })}</section></main>`
 }

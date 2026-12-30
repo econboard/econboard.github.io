@@ -177,9 +177,11 @@ const warn = text => `<p class="warn">${text}</p>`
 const kst = time => new Date(time + 9 * 36e5).toISOString().slice(0, 16).split('T')
 
 /** 읽은 자료를 화면에 쓸 모양으로 바꾼다. 전기비와 전망치 탭은 읽지 못해도 나머지를 보여준다. */
-function prepare({ database: typed, other, outlook, auto, admin: isAdmin, readAt }) {
+function prepare({ database: typed, other, fiscal, outlook, auto, admin: isAdmin, readAt }) {
   const today = dd.toDay(kst(readAt)[0]), database = auto ? [...typed, ...auto] : typed, rows = dd.clean(database, today)
-  const extra = other && dd.clean(other, today, 'last'), book = dd.build(rows, extra)
+  // 없는 탭을 물으면 구글은 파일의 첫 탭을 돌려주므로 재정 지표만 골라 쓴다
+  const debts = (fiscal ?? []).filter(r => dd.FISCAL.includes(r.지표))
+  const extra = dd.clean([...(other ?? []), ...debts], today, 'last'), book = dd.build(rows, extra)
   return { today, readAt, rows, book, isAdmin, changed: auto && admin.differences(typed, auto, today), missingOther: !other, outlook: outlook && forecasts.clean(outlook), ...dd.releases(dd.parse(database, today), today) }
 }
 
