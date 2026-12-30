@@ -6,7 +6,7 @@ import { plan } from './excel.js'
 import * as team from './team.js'
 
 // 화면을 고칠 때마다 0.01씩 올리고, 고친 날짜(yy-mm-dd)를 함께 적습니다 (N.NN)
-export const VERSION = '3.49', UPDATED = '26-12-30'
+export const VERSION = '3.50', UPDATED = '26-12-30'
 
 /** 로고를 누르면 가는 곳. 초기 페이지를 따로 만들면 여기만 바꿉니다. */
 export const HOME = 'view=board'
@@ -89,7 +89,7 @@ export function top(state, book, readAt, badge = '') {
 export const pickRow = (label, chips, right = '') => `<div class="bar second picks-row"><span class="label">${label}</span><span class="group main">${chips}</span>${right && `<span class="right">${right}</span>`}</div>`
 
 /** 인쇄용 리포트의 서브메뉴. 고른 기준대로 화면과 인쇄가 함께 바뀐다. */
-export const reportMenu = state => pickRow('표시 기준', [['', '전동비·전기비 함께'], ['yoy', '전동비만'], ['qoq', '전기비만']].map(([k, t]) => go(state, t, { b: k }, { on: state.b === k })).join(''),
+export const reportMenu = state => pickRow('표시 기준', [['', '전동비+전기비'], ['yoy', '전동비'], ['qoq', '전기비']].map(([k, t]) => go(state, t, { b: k }, { on: state.b === k })).join(''),
   '<button class="btn main" data-do="print">인쇄 또는 PDF 저장</button>')
 
 export const footer = () =>

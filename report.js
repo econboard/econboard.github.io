@@ -41,7 +41,7 @@ const page = (now, only) => `
             <img src="ibk_eri_oper.png" style="height:45px;" />
             <div>
                 <div style="font-size:20pt; font-weight: bold; color:#000; letter-spacing: -0.5px;">One Page Economic Report - IBK ERI</div>
-                <div style="font-size:9pt; color:#444; margin-top: 4px;">기준일시: ${now}${only && ` (${KINDS[only]}만 표시)`}</div>
+                <div style="font-size:9pt; color:#444; margin-top: 4px;">기준일시: ${now}${only && ` (${KINDS[only]})`}</div>
             </div>
         </div>
         <div style="text-align: center; min-width: 80px;">
