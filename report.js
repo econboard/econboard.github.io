@@ -81,7 +81,7 @@ function pickLines(t, others, versus, only) {
 export function build(rows, book, now, only = '') {
   const usual = dd.primary(rows), key = r => `${r.국가}|${r.지표}`, known = new Set(usual.map(key))
   // Database에 없고 자동수집에만 있는 지표(천연가스 비축률)
-  const all = [...usual, ...[...book.values()].filter(s => !known.has(s.key) && !dd.FISCAL.includes(s.indicator)).flatMap(s => s.main)]
+  const all = [...usual, ...[...book.values()].filter(s => !known.has(s.key) && !dd.FISCAL.includes(s.indicator) && !dd.EURO_MEMBERS.includes(s.country)).flatMap(s => s.main)]
   // 국가·지표마다 {값, 단위, 기준점}. 분기 성장률은 8개, 다른 분기·연간은 4개, 나머지는 12개까지 적는다
   const table = new Map([...dd.groupBy(all, key)].sort(dd.by(([, g]) => g[0].지표)).map(([k, g]) => {
     const { 국가, 지표, 빈도 } = g[0], n = 지표 === QUARTER ? 8 : ['연도', '분기'].includes(빈도) ? 4 : 12

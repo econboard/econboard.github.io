@@ -6,7 +6,7 @@ import { plan } from './excel.js'
 import * as team from './team.js'
 
 // 화면을 고칠 때마다 0.01씩 올리고, 고친 날짜(yy-mm-dd)를 함께 적습니다 (N.NN)
-export const VERSION = '3.51', UPDATED = '26-12-30'
+export const VERSION = '3.52', UPDATED = '26-12-30'
 
 /** 로고를 누르면 가는 곳. 초기 페이지를 따로 만들면 여기만 바꿉니다. */
 export const HOME = 'view=board'
@@ -38,17 +38,19 @@ const name = indicator => NAMES[indicator] ?? indicator
 const fullName = s => s.indicator === dd.GAS ? name(s.indicator) : `${s.country} ${name(s.indicator)}`
 const ALL_COUNTRIES = [...dd.COUNTRY_ORDER, ...dd.EURO_MEMBERS]
 const everyCountry = book => dd.inOrder([...book.values()].map(s => s.country), ALL_COUNTRIES)
-/** 국가 목록. 재정 지표만 있는 유로존 주요국은 뺀다. */
+/** 국가 목록. 유로존 주요국은 유로존 아래에서 보여주므로 뺀다. */
 const countriesOf = book => everyCountry(book).filter(c => !dd.EURO_MEMBERS.includes(c))
 const indicatorsOf = book => new Set([...book.values()].map(s => s.indicator))
 
 // --- 화면 상태 ---
-// cell 상황판에서 고른 칸, c 겹쳐 볼 나라, p 기간, b 차트에 보일 기준(비면 둘 다), f와 y는 전망치의 지표와 연도
-const DEFAULTS = { view: 'board', cell: '한국|CPI', theme: '물가·금리', ind: 'CPI', c: '', country: '한국', p: '3', b: '', week: '', f: '', y: '' }
+// cell 상황판에서 고른 칸, c 겹쳐 볼 나라, m 유로존 아래에서 고른 주요국, p 기간, b 차트에 보일 기준(비면 둘 다), f와 y는 전망치의 지표와 연도
+const DEFAULTS = { view: 'board', cell: '한국|CPI', theme: '물가·금리', ind: 'CPI', c: '', country: '한국', m: '독일', p: '3', b: '', week: '', f: '', y: '' }
 /** 메뉴마다 주소에 담는 값 */
-const FIELDS = { board: ['cell', 'p'], week: ['week'], theme: ['theme', 'ind', 'c', 'p', 'b'], country: ['country', 'p', 'b'], forecast: ['f', 'y'], report: ['b'], track: [], weekly: [] }
+const FIELDS = { board: ['cell', 'p'], week: ['week'], theme: ['theme', 'ind', 'c', 'p', 'b'], country: ['country', 'm', 'p', 'b'], forecast: ['f', 'y'], report: ['b'], track: [], weekly: [] }
 const has = (list, key) => list.some(([k]) => k === key)
 const years = state => state.p === 'all' ? null : Number(state.p)
+const EURO = '유로존', EURO_GRID = ['GDP(분기)', 'CPI', '실업률', '소매판매', '산업생산', ...dd.FISCAL]
+const membersOf = book => dd.EURO_MEMBERS.filter(c => book.has(`${c}|CPI`))
 const picked = state => state.c.split(',').filter(Boolean)
 
 /** 주소를 읽는다. 없는 메뉴·나라·지표가 적혀 있으면 그 값만 기본값으로 바꾼다. */
@@ -64,13 +66,14 @@ export function readState(params, book) {
   const options = [FIRST[s.theme], ...THEMES[s.theme]].filter(i => inds.has(i))
   if (!options.includes(s.ind) && options.length) s.ind = options[0]
   if (!countries.includes(s.country)) s.country = countries[0]
+  if (!membersOf(book).includes(s.m)) s.m = DEFAULTS.m
   s.c = dd.inOrder(picked(s), ALL_COUNTRIES).filter(c => book.has(`${c}|${s.ind}`)).slice(0, 5).join(',')
   return s
 }
 
 export function query(state, changes = {}) {
   const s = { ...state, ...changes }
-  return new URLSearchParams([['view', s.view], ...FIELDS[s.view].filter(k => s[k]).map(k => [k, s[k]])]).toString()
+  return new URLSearchParams([['view', s.view], ...FIELDS[s.view].filter(k => s[k] && (k !== 'm' || s.country === EURO)).map(k => [k, s[k]])]).toString()
 }
 
 /** 누르면 주소가 바뀌는 단추. */
@@ -241,14 +244,17 @@ function shade(s) {
   return p >= .9 ? 'h2' : p >= .7 ? 'h1' : p <= .1 ? 'l2' : p <= .3 ? 'l1' : 'mid'
 }
 
+/** 표의 한 칸: 값, 전기비나 직전 대비, 3년 추이. 누르면 상황판에서 크게 본다. */
+function gridCell(state, book, c, i) {
+  const s = book.get(`${c}|${i}`)
+  if (!s) return '<td class="empty"></td>'
+  const late = dd.isLate(s, book) ? `<em>${s.last.시점}</em>` : '', value = signed(i, s.last.값)
+  return `<td><button class="cell ${shade(s)}${state.view === 'board' && state.cell === s.key ? ' on' : ''}" data-go="${esc(query(state, { view: 'board', cell: s.key }))}" `
+    + `aria-label="${esc(c)} ${name(i)} ${value}"><span class="v">${value}${late}</span>${second(s)}${charts.spark(s.main)}</button></td>`
+}
+
 export function board(state, book, recent) {
-  const cell = (c, i) => {
-    const s = book.get(`${c}|${i}`)
-    if (!s) return '<td class="empty"></td>'
-    const late = dd.isLate(s, book) ? `<em>${s.last.시점}</em>` : '', value = signed(i, s.last.값)
-    return `<td><button class="cell ${shade(s)}${state.cell === s.key ? ' on' : ''}" data-go="${esc(query(state, { cell: s.key }))}" `
-      + `aria-label="${esc(c)} ${name(i)} ${value}"><span class="v">${value}${late}</span>${second(s)}${charts.spark(s.main)}</button></td>`
-  }
+  const cell = (c, i) => gridCell(state, book, c, i)
   const body = countriesOf(book).map(c => `<tr><th scope="row">${go(state, esc(c), { view: 'country', country: c }, { cls: 'plain' })}</th>${BOARD.map(i => cell(c, i)).join('')}</tr>`).join('')
   const news = recent.slice(0, 7).map(r =>
     `<button class="news" data-go="${esc(query(state, { cell: `${r.국가}|${r.지표}` }))}"><span>${dd.iso(r.발표일).slice(5)}</span>`
@@ -267,7 +273,7 @@ function detail(state, book) {
   const facts = [s.last.시점, s.prev && `직전 ${signed(s.indicator, s.prev.값)} (${s.prev.시점})`,
     ago && !dd.monthOpen(s) && `1년 전 ${signed(s.indicator, ago.값)}`].filter(Boolean) // 월중 값을 1년 전 월말 값과 견주지 않는다
   const peers = s.annualizedOrQoq ? [] : [...book.values()].filter(o => o.indicator === s.indicator && o !== s
-    && (dd.FISCAL.includes(s.indicator) || dd.COUNTRY_ORDER.slice(0, 5).includes(o.country)) && o.basis === s.basis && o.unit === s.unit)
+    && (dd.FISCAL.includes(s.indicator) || dd.EURO_MEMBERS.includes(s.country) ? [EURO, ...dd.EURO_MEMBERS] : dd.COUNTRY_ORDER.slice(0, 5)).includes(o.country) && o.basis === s.basis && o.unit === s.unit)
   const note = sourceNote([s]), [head, rows] = rowsOf([s], years(state)), title = `${s.country} ${s.indicator}`
   const gray = peers.length ? `회색 선은 ${dd.inOrder(peers.map(o => o.country), ALL_COUNTRIES).join(', ')}. ` : ''
   return `<section class="panel detail take"><div class="title"><h2>${esc(fullName(s))}</h2>`
@@ -364,7 +370,7 @@ function headline(indicator, items) {
 export function theme(state, book) {
   const inds = indicatorsOf(book)
   if (!inds.has(state.ind)) return `<main><section class="panel"><p>시트에 ${esc(state.theme)} 지표가 없습니다.</p></section></main>`
-  const items = everyCountry(book).map(c => book.get(`${c}|${state.ind}`)).filter(Boolean), chosenNames = picked(state)
+  const items = (dd.FISCAL.includes(state.ind) ? everyCountry : countriesOf)(book).map(c => book.get(`${c}|${state.ind}`)).filter(Boolean), chosenNames = picked(state)
   const tabs = Object.entries(THEMES).filter(([, v]) => v.some(i => inds.has(i))).map(([t, v]) =>
     go(state, t, { theme: t, ind: [FIRST[t], ...v].find(i => inds.has(i)) ?? v[0], c: '' }, { on: state.theme === t, cls: 'tab' })).join('')
   const chips = THEMES[state.theme].filter(i => inds.has(i)).map(i => go(state, name(i), { ind: i, c: '' }, { on: state.ind === i })).join('')
@@ -483,5 +489,20 @@ export function country(state, book) {
   const [head, rows] = rowsOf(items, years(state))
   return pickRow('국가', picks, bases(state) + periods(state))
     + `<main class="country"><section class="panel take"><div class="title"><h1>${esc(state.country)}</h1><p>선은 전동비(금리·실업률·무역수지·재정·비축률은 원래 값), 막대는 전기비입니다. 지표 이름을 누르면 크게 봅니다.</p></div>`
-    + `<div class="cards wide">${cards}</div><p class="foot">${esc(note)}</p>${tools(`${state.country} 주요 지표`, head, rows, note, { chart: false, drawn: plan(items, years(state)) })}</section></main>`
+    + `<div class="cards wide">${cards}</div><p class="foot">${esc(note)}</p>${tools(`${state.country} 주요 지표`, head, rows, note, { chart: false, drawn: plan(items, years(state)) })}</section>${state.country === EURO ? members(state, book) : ''}</main>`
+}
+
+/** 유로존 화면 아래: 유로존과 주요국을 견주는 표, 그 아래에 고른 나라의 차트. */
+function members(state, book) {
+  const list = membersOf(book)
+  if (!list.length) return ''
+  const body = [EURO, ...list].map(c => `<tr><th scope="row">${esc(c)}</th>${EURO_GRID.map(i => gridCell(state, book, c, i)).join('')}</tr>`).join('')
+  const items = ordered(book).filter(s => s.country === state.m), note = sourceNote(items) + ' 물가는 나라끼리 견줄 수 있는 HICP로, 각국이 따로 발표하는 CPI와 다를 수 있음.'
+  const cards = items.map(s => card(state, s, name(s.indicator), s.unit, [380, 128, 66], sourceNote([s]))).join('')
+  const [head, rows] = rowsOf(items, years(state)), picks = list.map(c => go(state, esc(c), { m: c }, { on: c === state.m })).join('')
+  return `<section class="panel members"><div class="title"><h2>유로존 주요국 비교</h2><p>큰 숫자는 전동비(실업률·재정은 원래 값), 작은 숫자는 전기비나 직전 대비입니다. 칸 색은 그 나라의 최근 3년 범위에서 지금 값의 위치입니다.</p>`
+    + '<span class="legend"><i class="l2">낮음</i><i class="mid">중간</i><i class="h2">높음</i></span></div>'
+    + `<div class="scroll"><table class="grid"><thead><tr><th></th>${EURO_GRID.map(i => `<th scope="col">${name(i)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div></section>`
+    + `<section class="panel take members"><div class="title"><h2>${esc(state.m)}</h2><span class="group" aria-label="유로존 주요국">${picks}</span></div>`
+    + `<div class="cards wide">${cards}</div><p class="foot">${esc(note)}</p>${tools(`${state.m} 주요 지표`, head, rows, note, { chart: false, drawn: plan(items, years(state)) })}</section>`
 }
