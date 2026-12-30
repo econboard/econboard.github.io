@@ -115,7 +115,7 @@ const loadGoogle = () => google ??= new Promise((done, fail) => {
 async function gate(el) {
   el.innerHTML = '<div class="panel lock"><h1>팀원 로그인</h1>'
     + `<div class="gsi"></div><p class="say" role="alert">${esc(note)}</p><small>이름과 메일 주소만 확인합니다.</small>`
-    + `<div class="join"><h2>로그인이 안 되나요?</h2><p>팀원 등록을 먼저 신청하고 관리자의 승인을 받아야 로그인할 수 있습니다.</p><a class="btn" href="${APPLY}" target="_blank" rel="noopener">팀원 등록 신청</a></div></div>`
+    + `<div class="join"><h2>로그인이 안 되시나요?</h2><p>팀원 등록을 먼저 신청하고 관리자의 승인을 받아야 로그인할 수 있습니다.</p><a class="btn main" href="${APPLY}" target="_blank" rel="noopener">팀원 등록 신청</a></div></div>`
   const box = el.querySelector('.gsi')
   try {
     await loadGoogle()
